@@ -31,7 +31,7 @@ button,.k{min-height:44px;padding:0 16px;border:0;background:#111318;color:#fff;
 <div id="b"><button id="n2">새 곡</button><button id="m" aria-expanded="false">재료</button><button id="a" aria-pressed="false">자동 지휘</button></div>
 <div id="q" class="t"></div><video id="v" playsinline muted></video><div id="g"><button id="sh" class="go" hidden>휴대폰 흔들기</button><button id="go" hidden>카메라</button></div>
 <section id="p" hidden aria-label="재료">
-<div class="r" id="cm"></div><div class="r" id="sr"></div><div class="r" id="jd"></div><div class="r" id="jl"></div><div class="r" id="md"></div><div class="r" id="in"></div>
+<div class="r" id="cm"></div><div class="r" id="hd"></div><div class="r" id="sr"></div><div class="r" id="jd"></div><div class="r" id="jl"></div><div class="r" id="md"></div><div class="r" id="in"></div>
 <div class="r"><label id="fl" class="k">내 소리 넣기<input id="f" type="file" accept="audio/*,video/*"></label><button id="x" class="k go">닫기</button></div>
 </section>
 <script>
@@ -138,7 +138,7 @@ setInterval(()=>{ if(!S.run)return; const now=ctx.currentTime;
     while(S.i<song.e.length&&song.e[S.i][0]<b){const e=song.e[S.i];play(e,Math.max(now,S.clock+(e[0]-a)/rt));S.i++}
     S.pos=b;S.clock+=.02;if(S.pos>=song.len){S.pos-=song.len;S.i=0}}
   S.out.gain.setTargetAtTime(.45+.75*S.amp,now,.1);const w=S.amp>.8?'다 나옴':words();if($('w').textContent!==w)$('w').textContent=w;
-  if(!S.auto)$('h').textContent=Math.round(S.rate*60/U())+' 빠르기, '+dyn();
+  if(!S.auto&&!(S.tip>performance.now()))$('h').textContent=Math.round(S.rate*60/U())+' 빠르기, '+dyn();
   const d=new Float32Array(1024);S.an.getFloatTimeDomainData(d);S.rms=Math.sqrt(d.reduce((x,y)=>x+y*y,0)/1024)},20);
 // 손가락
 let on=false,y0=0,top=0,bot=0,dir=0,moved=0,tb=0;const trail=[];
@@ -182,31 +182,49 @@ $('sh').onclick=async()=>{audio();let ios;try{
   try{await navigator.wakeLock.request('screen')}catch(e){}
 }catch(e){say(OUT)}};
 // 카메라: 어깨 너비를 자로 삼아 팔의 크기를 재고, 팔이 가장 낮은 순간을 박으로 봄
-const CAM=window.__cam={on:false,seen:0,sw:0,hand:0,en:[0,0],P:null,idle:0,ms:0};
+const CAM=window.__cam={on:false,seen:0,sw:0,hand:1,en:[0,0],lh:0,ly:-2,cor:0,cues:0,lastCue:0,told:0,P:null,idle:0,ms:0};
 const ST={dir:0,top:0,bot:0,hit:0,seg:[],avg:0};
 const armReset=y=>{ST.dir=0;ST.top=ST.bot=y;ST.seg=[];ST.avg=0};
 // y: 어깨 너비 단위의 손 높이(아래가 큼), t: 찍힌 순간의 소리 시계. 박은 팔이 바닥에 닿는 순간
-const arm=CAM.arm=(y,t)=>{const fin=()=>{const tr=ST.bot-ST.top;if(tr<(S.run?.16:.24))return;if(S.run&&tr<ST.avg*.32){ST.avg*=.8;return}ST.avg=ST.avg?ST.avg+(tr-ST.avg)*.4:tr;
+const arm=CAM.arm=(y,t)=>{const fin=()=>{const tr=ST.bot-ST.top;if(tr<(S.run?.16:.24))return;if(tr<.45&&CAM.en[1-CAM.hand]>CAM.en[CAM.hand]*1.8)return;if(S.run&&tr<ST.avg*.32){ST.avg*=.8;return}ST.avg=ST.avg?ST.avg+(tr-ST.avg)*.4:tr;
     const q=ST.seg,lv=ST.bot-tr*.1;let i=q.findIndex(p=>p[0]>=lv);if(i<0)i=q.length-1;const u=q[Math.max(0,i-1)],v=q[i],tb=i>0&&v[0]>u[0]?u[1]+(v[1]-u[1])*(lv-u[0])/(v[0]-u[0]):v[1];
-    beat(tb+.015,Math.max(.05,Math.min(1,(tr-.12)/1.4)));if(CAM.log)CAM.log(tb,tr)};
+    beat(tb+.015,CAM.lh?0:Math.max(.05,Math.min(1,(tr-.12)/1.4)));if(CAM.log)CAM.log(tb,tr)};
   if(ST.dir>=0){ST.seg.push([y,t]);if(ST.seg.length>90)ST.seg.shift();
     if(y>ST.bot){if(y-ST.bot>.03||!ST.hit)ST.hit=t;ST.bot=y;if(ST.bot-ST.top>.1)ST.dir=1}
     if(ST.dir===1&&(ST.bot-y>.06||(ST.bot-ST.top>.16&&t-ST.hit>.085))){fin();ST.dir=-1;ST.top=y}
     else if(ST.dir===0&&y<ST.top){ST.top=ST.bot=y;ST.seg=[[y,t]]}}
   else if(y<ST.top){ST.top=y;ST.seg=[[y,t]]}else{ST.seg.push([y,t]);if(y-ST.top>.06){ST.dir=1;ST.bot=y;ST.hit=t}}};
+// 두 손의 몫: 한 손은 박(hand), 다른 손은 표정. 15 왼손, 16 오른손 (서 있는 사람 기준)
+const say2=()=>CAM.hand?['오른손','왼손']:['왼손','오른손'];
+const accent=()=>{S.amp=1;CAM.cues++;const t=ctx.currentTime+.01;[['jing',72,5,1],['buk',36,1,1],['buk',41,1,.8],['kk',60,1,.8]].forEach(([k,m,d,v])=>play([0,k,m,d,v],t));S.flash=1;CAM.boom=performance.now()};
+const face=CAM.face=(L,O,dt,now)=>{const e=CAM.hand?15:16,b=CAM.hand?16:15,w=L[e],sh=(L[11].y+L[12].y)/2,h=(sh-w.y)/CAM.sw,ok=w.visibility>.4;
+  // 양팔을 똑같이 젓는지: 두 손의 움직임이 나란하면 표정으로 보지 않음
+  const a=O?(w.y-O[e].y)/CAM.sw/dt:0,c=O?(L[b].y-O[b].y)/CAM.sw/dt:0;CAM.xy=(CAM.xy||0)*.95+a*c*.05;CAM.xx=(CAM.xx||0)*.95+a*a*.05;CAM.yy=(CAM.yy||0)*.95+c*c*.05;
+  CAM.cor=CAM.xy/(Math.sqrt(CAM.xx*CAM.yy)+.02);const twin=CAM.cor>.6&&CAM.xx>CAM.yy*.2;
+  const up=-a;CAM.ly=ok?CAM.ly+(h-CAM.ly)*(1-Math.exp(-dt/.12)):-2;const was=CAM.lh;CAM.lh=ok&&!twin&&CAM.ly>(was?-1.05:-.85)?1:0;CAM.lev=Math.max(.06,Math.min(1,(CAM.ly+.85)/1.45));
+  CAM.vu=Math.max(up,(CAM.vu||0)*Math.exp(-dt/.18));
+  if(S.run&&!S.auto){if(ok&&!twin&&h>.85&&(CAM.ph||0)<=.85&&CAM.vu>2.6&&now-CAM.lastCue>1200){CAM.lastCue=now;accent()}
+    if(CAM.lh&&now-CAM.lastCue>700)S.amp+=(CAM.lev-S.amp)*(1-Math.exp(-dt/.16));
+    if(!CAM.told){CAM.told=now;S.tip=now+6000}if(now-CAM.told<6000&&$('h').textContent!==(CAM.tip=say2()[1]+'을 들면 커지고 내리면 작아짐. 머리 위로 번쩍 들면 터짐'))$('h').textContent=CAM.tip}else CAM.told=0;
+  CAM.ph=h};
 CAM.frame=(L,cap,asp)=>{const now=performance.now();
   if(!L||L[11].visibility<.5||L[12].visibility<.5){if(now-CAM.seen>700&&CAM.P){CAM.P=null;CAM.seen=0;trail.length=0;armReset(0);if(!S.run){CAM.idle=now;$('h').textContent='카메라 앞에 서기'}}return}
   const sw=Math.hypot((L[11].x-L[12].x)*asp,L[11].y-L[12].y);if(sw<.03)return;CAM.sw=CAM.sw&&CAM.P?CAM.sw+(sw-CAM.sw)*.06:sw;
-  if(!CAM.P&&!S.run){$('h').textContent='팔을 위아래로 크게 두 번 저으면 시작';armReset(L[15+CAM.hand].y/CAM.sw)}
-  const O=CAM.P;CAM.P=L;CAM.seen=now;CAM.asp=asp;
+  if(!CAM.P&&!S.run){$('h').textContent=say2()[0]+'을 위아래로 크게 두 번 저으면 시작';CAM.ly=-2;armReset(L[15+CAM.hand].y/CAM.sw)}
+  const O=CAM.P,dt=Math.max(.008,Math.min(.15,(cap-(CAM.cap||cap-33))/1000));CAM.cap=cap;CAM.P=L;CAM.seen=now;CAM.asp=asp;
   if(O)[15,16].forEach((i,h)=>{const ok=L[i].visibility>.4;CAM.en[h]+=((ok?Math.abs(L[i].y-O[i].y)/CAM.sw:0)-CAM.en[h])*.12});
-  const o=1-CAM.hand;if(CAM.en[o]>CAM.en[CAM.hand]*1.7+.012){CAM.hand=o;trail.length=0;armReset(L[15+o].y/CAM.sw)}
-  const w=L[15+CAM.hand];if(w.visibility<.4)return;
+  const o=1-CAM.hand;if(!S.run&&CAM.en[o]>.03&&CAM.en[o]>CAM.en[CAM.hand]*3)$('h').textContent='박은 '+say2()[0]+'으로 젓기';
+  if(ctx)face(L,O,dt,now);
+  const w=L[15+CAM.hand];if(w.visibility<.55)return;
   trail.push([(1-w.x)*W,w.y*H,now]);if(ctx&&!S.auto&&!on)arm(w.y/CAM.sw,ctx.currentTime-(now-cap)/1000)};
 CAM.draw=()=>{const L=CAM.P;if(!L)return;const X=i=>(1-L[i].x)*W,Y=i=>L[i].y*H,u=CAM.sw*H;g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#3763C9';g.lineWidth=u*.26;
   const ln=a=>{g.beginPath();a.forEach((i,k)=>k?g.lineTo(X(i),Y(i)):g.moveTo(X(i),Y(i)));g.stroke()},mx=(X(11)+X(12))/2,my=(Y(11)+Y(12))/2;
   g.beginPath();g.moveTo(X(11),Y(11));g.lineTo(X(12),Y(12));g.lineTo(X(12)+(mx-X(12))*.12,Math.max(Y(12),H-150));g.lineTo(X(11)+(mx-X(11))*.12,Math.max(Y(11),H-150));g.closePath();g.fill();g.stroke();
-  ln([11,13,15]);ln([12,14,16]);g.beginPath();g.moveTo(mx,my);g.lineTo((X(7)+X(8))/2,(Y(7)+Y(8))/2);g.stroke();g.beginPath();g.arc((X(7)+X(8))/2,(Y(7)+Y(8))/2,u*.37,0,7);g.fill()};
+  ln([11,13,15]);ln([12,14,16]);  g.strokeStyle=g.fillStyle='#3763C9';g.lineWidth=u*.26;g.beginPath();g.moveTo(mx,my);g.lineTo((X(7)+X(8))/2,(Y(7)+Y(8))/2);g.stroke();g.beginPath();g.arc((X(7)+X(8))/2,(Y(7)+Y(8))/2,u*.37,0,7);g.fill()};
+CAM.hands=()=>{const L=CAM.P;if(!L)return;const X=i=>(1-L[i].x)*W,Y=i=>L[i].y*H,u=CAM.sw*H;const b=CAM.hand?16:15,e=CAM.hand?15:16;
+  g.fillStyle='#D7FF3E';g.beginPath();g.arc(X(b),Y(b),u*.2,0,7);g.fill();
+  if(CAM.lh){g.fillStyle='#fff';g.beginPath();g.arc(X(e),Y(e),u*(.14+.34*S.amp),0,7);g.fill()}
+  const q=(performance.now()-(CAM.boom||-9e9))/500;if(q<1){g.strokeStyle='#fff';g.globalAlpha=1-q;g.lineWidth=u*.12;g.beginPath();g.arc(X(e),Y(e),u*(.4+2.4*q),0,7);g.stroke();g.globalAlpha=1}};
 let lm=null,stream=null;const V=$('v');
 const openCam=async id=>{if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(id?{deviceId:{exact:id}}:{facingMode:'user'}),width:{ideal:640},height:{ideal:480},frameRate:{ideal:60}}});
@@ -228,6 +246,8 @@ const tick=(n,m)=>{next();if(!lm||!V.videoWidth)return;const t0=performance.now(
 // 사람이 떠나고 잠잠하면 다음 사람을 위해 새 곡
 setInterval(()=>{V.classList.toggle('on',CAM.on&&!S.run);if(CAM.on&&CAM.idle&&!S.run&&!CAM.P&&performance.now()-CAM.idle>4000){CAM.idle=0;nextSong();$('w').textContent='네가 지휘함'}},300);
 
+const HD=$('hd');[['오른손 박',1],['왼손 박',0]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{CAM.hand=v;CAM.lh=0;trail.length=0;if(CAM.P)armReset(CAM.P[15+v].y/CAM.sw);if(!S.run&&CAM.P)$('h').textContent=say2()[0]+'을 위아래로 크게 두 번 저으면 시작';[...HD.children].forEach(c=>c.setAttribute('aria-pressed',String(c===b)))};b.setAttribute('aria-pressed',String(v===1));HD.append(b)});
+
 // 계단의 52명
 const rows=[7,8,8,9,10,10],seat=[];rows.forEach((n,r)=>{for(let i=0;i<n;i++)seat.push({x:(i+.5)/n-.5,r,p:0})});
 [...seat].sort((a,b)=>Math.abs(a.x)*9+Math.abs(a.r-4)*1.1-(Math.abs(b.x)*9+Math.abs(b.r-4)*1.1)).forEach((s,i)=>s.o=i);
@@ -245,6 +265,7 @@ const draw=()=>{requestAnimationFrame(draw);g.setTransform(D,0,0,D,0,0);g.fillSt
     g.beginPath();g.moveTo(x-u*.9,by);g.lineTo(x-u*.9,by-u*.8);g.arc(x,by-u*.8,u*.9,Math.PI,0);g.lineTo(x+u*.9,by);g.fill()}
   const now=performance.now();while(trail.length&&now-trail[0][2]>450)trail.shift();
   g.lineCap='round';g.strokeStyle='#D7FF3E';for(let i=1;i<trail.length;i++){g.lineWidth=(2+10*i/trail.length)*(CAM.on?1.6:1);g.beginPath();g.moveTo(trail[i-1][0],trail[i-1][1]);g.lineTo(trail[i][0],trail[i][1]);g.stroke()}
+  CAM.hands();
   if((on||CAM.seen)&&trail.length){const p=trail[trail.length-1];g.fillStyle='#D7FF3E';g.beginPath();g.arc(p[0],p[1],10+16*fl,0,7);g.fill()}};
 draw();
 }
