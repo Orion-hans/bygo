@@ -115,6 +115,16 @@ const play=(e,t)=>{const [,k,m,d,v0,lead]=e,I=INS[k],l=lead?1:Math.max(0,Math.mi
   b.playbackRate.value=rate;const dur=sus?Math.min(ln-.2,Math.max(.1,d/S.rate)):ln-.05,vol=I[2]*l*v0*(lead?1.25:M.src==='app'?.6*(JD[M.jd].g||1):.8)*(.4+.8*S.amp),at0=sus?.035:.002;
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+at0);v.gain.setValueAtTime(vol,t+Math.max(at0,dur*.93));v.gain.linearRampToValueAtTime(0,t+dur+(sus?.14:.04));
   b.connect(v);if(p){p.pan.value=I[3];v.connect(p);p.connect(master)}else v.connect(master);b.start(t,Math.max(0,at),(dur+.2)*rate)};
+// 늘이기: 울리던 음을 겹쳐 가며 붙들고 북을 굴림
+const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
+const LONG='dg hg pr sh cb vc aj sg tp'.split(' ');
+const swell=(k,m,t,len,g)=>{let z=SND[k][0];SND[k].forEach(x=>{if(Math.abs(x[0]-m)<Math.abs(z[0]-m))z=x});const r=Math.pow(2,(m-z[0])/12),b=ctx.createBufferSource(),v=ctx.createGain();b.buffer=buf;b.playbackRate.value=r;const L=Math.min(len,z[2]/r-.7);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+L*.4);v.gain.setValueAtTime(g,t+L*.6);v.gain.linearRampToValueAtTime(0,t+L);b.connect(v);v.connect(S.hg);b.start(t,z[1]+off+.35,L*r);return L};
+const grab=()=>{const now=ctx.currentTime,V={};for(const e of song.e){if(e[0]>S.pos)break;if(LONG.includes(e[1])&&e[0]+e[3]>S.pos-song.u*.3)V[e[1]]=[e[1],e[2],now]}
+  // 울리는 음이 적으면 방금 선율을 여러 악기가 받음
+  const c=song.e.filter(e=>e[0]<=S.pos&&(e.length>5||LONG.includes(e[1]))).pop();if(c)for(const [k,lo,hi] of[['dg',62,85],['hg',62,85],['aj',48,70],['cb',30,45],['sh',70,88]])if(!V[k]&&M.on.has(k))V[k]=[k,fold(c[2],lo,hi),now];
+  S.hg=ctx.createGain();S.hg.gain.value=1;S.hg.connect(master);S.ferm={t:now,v:Object.values(V),roll:now+.25,q:0}};
+const letgo=()=>{const h=S.hg,now=ctx.currentTime;h.gain.setTargetAtTime(0,now,.05);setTimeout(()=>h.disconnect(),900);S.ferm=null};
 const U=()=>song?song.u:3;const words=()=>{const b=S.rate*60/U()/(song?song.bpm:68);return b<.75?'느림':b<1.3?'좋음':b<1.7?'빠름':'너무 빠름'};
 const dyn=()=>S.amp<.2?'여리게':S.amp<.5?'보통으로':S.amp<.78?'세게':'다 나옴';
 // 박: 내려갔다 올라오는 순간이 한 박
@@ -123,14 +133,20 @@ const beat=(t,size)=>{ if(!buf)return; const d=t-lastT; if(d<.25)return; lastT=t
   if(!S.run){ if(d>1.7){S.beats=1;$('w').textContent='하나';$('h').textContent='한 번 더';return}
     const lb=song.bt[song.bt.length-1];iv=d*U()/lb;S.run=true;S.cnt=2;S.pos=0;S.i=0;song.rd=[];S.rate=U()/iv;S.base=S.rate;S.clock=ctx.currentTime+.03;master.gain.cancelScheduledValues(0);master.gain.setTargetAtTime(1,ctx.currentTime,.02);$('h').textContent='빠르게 저으면 빨라지고 크게 저으면 커짐';return}
   // 지금 들리는 자리에서 가장 가까운 박을 찾고, 방금 지나온 박의 길이로 빠르기를 셈
-  S.cnt++;if(d<1.7){const B=song.bar,n=song.bs.length,P=S.pos-(S.clock-t+(ctx.outputLatency||0))*S.rate*(S.hold||1),p=P-Math.floor(P/B)*B;let bi=0,er=9e9;for(let i=0;i<=n;i++){const e=p-(i<n?song.bs[i]:B);if(Math.abs(e)<Math.abs(er)){er=e;bi=i%n}}
+  S.cnt++;if(S.ferm){letgo();const B=song.bar,f=Math.floor(S.pos/B)*B,p=S.pos-f,nx=[...song.bs,B].find(x=>x>p-.35*song.u);S.pos=(f+nx)%song.len;S.i=song.e.findIndex(x=>x[0]>=S.pos-1e-6);if(S.i<0)S.i=song.e.length;S.clock=ctx.currentTime+.02;S.rate=S.base;song.rd=[];return}
+  if(d<1.7){const B=song.bar,n=song.bs.length,P=S.pos-(S.clock-t+(ctx.outputLatency||0))*S.rate*(S.hold||1),p=P-Math.floor(P/B)*B;let bi=0,er=9e9;for(let i=0;i<=n;i++){const e=p-(i<n?song.bs[i]:B);if(Math.abs(e)<Math.abs(er)){er=e;bi=i%n}}
     // 고르지 않은 박: 최근 한 마디의 길고 짧음이 다른 자리와 더 맞으면 그 자리로 옮김
     if(new Set(song.bt).size>1){song.rd.unshift(d);song.rd.length=Math.min(song.rd.length,n);if(song.rd.length===n){const c=k=>{const x=song.rd.map((v,j)=>v/song.bt[(k-1-j+2*n)%n]),m=sum(x)/n;return Math.sqrt(sum(x.map(v=>(v-m)**2))/n)/m};let bk=bi;for(let k=0;k<n;k++)if(c(k)<c(bk)-1e-6)bk=k;
       if(bk!==bi&&c(bi)>.11&&c(bk)<c(bi)*.55){let mv=song.bs[bk]-song.bs[bi];if(mv>B/2)mv-=B;if(mv<-B/2)mv+=B;S.pos=((S.pos+mv)%song.len+song.len)%song.len;S.i=song.e.findIndex(x=>x[0]>=S.pos);if(S.i<0)S.i=song.e.length;bi=bk;iv=sum(song.rd)/n}}}
     const pv=song.bt[(bi+n-1)%n],nx=song.bt[bi];iv=iv*.45+d*U()/pv*.55;er=Math.max(-.5,Math.min(.5,-er/nx));S.base=U()/Math.max(.4,Math.min(1.45,iv));S.rate=S.base*(1+(Math.abs(er)>.14?.75:.45)*er);S.er=er*nx/S.rate}};
-const stop=()=>{S.run=false;S.beats=0;master.gain.setTargetAtTime(0,ctx.currentTime,.3);$('w').textContent='기다리는 중';$('h').textContent=S.cnt>3?S.cnt+'박 저음. 다시 두 번 저으면 처음부터':'다시 두 번 저으면 처음부터';CAM.idle=performance.now()};
+const stop=()=>{if(S.ferm)letgo();S.run=false;S.beats=0;master.gain.setTargetAtTime(0,ctx.currentTime,.3);$('w').textContent='기다리는 중';$('h').textContent=S.cnt>3?S.cnt+'박 저음. 다시 두 번 저으면 처음부터':'다시 두 번 저으면 처음부터';CAM.idle=performance.now()};
 setInterval(()=>{ if(!S.run)return; const now=ctx.currentTime;
   if(S.auto&&now-lastT>=60/song.bpm-.02){lastT=now;S.flash=1}
+  if(!S.auto&&!S.ferm&&S.wantHold&&S.wantHold((now-lastT)/iv,iv))grab();
+  if(S.ferm){const F=S.ferm;if(now-F.t>15||!S.keep()){stop();return}
+    F.v.forEach(x=>{if(x[2]<now+.12){const L=swell(x[0],x[1],Math.max(now,x[2]),2.6,INS[x[0]][2]*.5);x[2]=Math.max(now,x[2])+L*.5}});
+    if(F.roll<now+.1){play([0,'buk',36,1,.28+.02*(F.q++%2)+.25*Math.min(1,(now-F.t)/4)],Math.max(now,F.roll));F.roll=Math.max(now,F.roll)+.085}
+    const z=new Float32Array(1024);S.an.getFloatTimeDomainData(z);S.rms=Math.sqrt(z.reduce((x,y)=>x+y*y,0)/1024);S.clock=now+.02;S.hold=0;S.out.gain.setTargetAtTime(.35+.95*S.amp,now,.1);if($('w').textContent!=='붙드는 중')$('w').textContent='붙드는 중';$('h').textContent='다시 저으면 이어지고 손을 내리면 끝';return}
   if(!S.auto&&now-lastT>Math.max(1.5,iv*2.3)){stop();return}
   // 다음 박이 늦으면 앞서가지 않고 손을 기다림
   const wt=(now-lastT)/(iv*Math.max(...song.bt)/U());S.hold=S.auto||wt<1.4?1:Math.max(.35,1-(wt-1.4)*.9);const rt=S.rate*S.hold;
@@ -206,7 +222,11 @@ const face=CAM.face=(L,O,dt,now)=>{const e=CAM.hand?15:16,b=CAM.hand?16:15,w=L[e
   if(S.run&&!S.auto){if(ok&&!twin&&h>.85&&(CAM.ph||0)<=.85&&CAM.vu>2.6&&now-CAM.lastCue>1200){CAM.lastCue=now;accent()}
     if(CAM.lh&&now-CAM.lastCue>700)S.amp+=(CAM.lev-S.amp)*(1-Math.exp(-dt/.16));
     if(!CAM.told){CAM.told=now;S.tip=now+6000}if(now-CAM.told<6000&&$('h').textContent!==(CAM.tip=say2()[1]+'을 들면 커지고 내리면 작아짐. 머리 위로 번쩍 들면 터짐'))$('h').textContent=CAM.tip}else CAM.told=0;
-  CAM.ph=h};
+  CAM.ph=h;
+  // 박 치는 손이 멈췄는지
+  const sp=O?Math.hypot((L[b].x-O[b].x)*CAM.asp,L[b].y-O[b].y)/CAM.sw/dt:9;CAM.sp=(CAM.sp||0)+(sp-(CAM.sp||0))*(1-Math.exp(-dt/.06));CAM.still=CAM.sp<Math.max(.22,.3*ST.avg/Math.max(.4,iv))?(CAM.still||0)+dt:0};
+S.wantHold=(w)=>CAM.on&&CAM.lh&&CAM.ly>-.6&&w>.6&&CAM.still>.26;
+S.keep=()=>CAM.P?CAM.ly>-.95:false;
 CAM.frame=(L,cap,asp)=>{const now=performance.now();
   if(!L||L[11].visibility<.5||L[12].visibility<.5){if(now-CAM.seen>700&&CAM.P){CAM.P=null;CAM.seen=0;trail.length=0;armReset(0);if(!S.run){CAM.idle=now;$('h').textContent='카메라 앞에 서기'}}return}
   const sw=Math.hypot((L[11].x-L[12].x)*asp,L[11].y-L[12].y);if(sw<.03)return;CAM.sw=CAM.sw&&CAM.P?CAM.sw+(sw-CAM.sw)*.06:sw;
@@ -236,13 +256,14 @@ $('go').onclick=async()=>{$('go').hidden=$('sh').hidden=true;audio();try{$('h').
     if(!window.VT)await new Promise((y,n)=>{const e=document.createElement('script');e.src='vision.js';e.onload=y;e.onerror=n;document.head.append(e)});
     const at=p=>new URL(p,document.baseURI).href;CAM.fs={wasmLoaderPath:at('vision-wasm.js'),wasmBinaryPath:at('vision.wasm')};
     if(!CAM.md){const z=atob((await (await fetch('pose.txt')).text()).trim());CAM.md=Uint8Array.from(z,x=>x.charCodeAt(0))}
-    const mk=d=>VT.PoseLandmarker.createFromOptions(CAM.fs,{baseOptions:{modelAssetBuffer:CAM.md.slice(),delegate:d},runningMode:'VIDEO',numPoses:1});
+    const mk=d=>VT.PoseLandmarker.createFromOptions(CAM.fs,{baseOptions:{modelAssetBuffer:CAM.md.slice(),delegate:d},runningMode:'VIDEO',numPoses:2});
     try{if(location.hash==='#cpu')throw 0;lm=await mk('GPU');CAM.dev='GPU'}catch(e){lm=await mk('CPU');CAM.dev='CPU'}}
   CAM.on=S.free=true;$('h').textContent='카메라 앞에 서기';if(!CAM.loop){CAM.loop=1;next()}}catch(e){console.warn(e);camErr(e)}};
+const pick=A=>{const P=CAM.P;let b=null,bs=-9;for(const L of A||[]){const w=Math.hypot(L[11].x-L[12].x,L[11].y-L[12].y),c=(L[11].x+L[12].x)/2,d=P?Math.abs(c-(P[11].x+P[12].x)/2):0,s=P?-d:w;if(s>bs){bs=s;b=L}}return P&&b&&-bs>.22?null:b};
 let lastTs=0;const next=()=>V.requestVideoFrameCallback?V.requestVideoFrameCallback(tick):setTimeout(()=>tick(performance.now(),{}),25);
 const tick=(n,m)=>{next();if(!lm||!V.videoWidth)return;const t0=performance.now(),ts=Math.max(lastTs+1,t0);lastTs=ts;
   let cap=m.captureTime||t0-60;if(!(cap<=t0&&t0-cap<400))cap=t0-60;
-  try{const r=lm.detectForVideo(V,ts);CAM.frame(r.landmarks[0],cap,V.videoWidth/V.videoHeight);CAM.n=(CAM.n||0)+1;CAM.ms+=(performance.now()-t0-CAM.ms)*.1}catch(e){CAM.err=String(e)}};
+  try{const r=lm.detectForVideo(V,ts);CAM.frame(pick(r.landmarks),cap,V.videoWidth/V.videoHeight);CAM.n=(CAM.n||0)+1;CAM.ms+=(performance.now()-t0-CAM.ms)*.1}catch(e){CAM.err=String(e)}};
 // 사람이 떠나고 잠잠하면 다음 사람을 위해 새 곡
 setInterval(()=>{V.classList.toggle('on',CAM.on&&!S.run);if(CAM.on&&CAM.idle&&!S.run&&!CAM.P&&performance.now()-CAM.idle>4000){CAM.idle=0;nextSong();$('w').textContent='네가 지휘함'}},300);
 
