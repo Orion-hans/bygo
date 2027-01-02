@@ -26,12 +26,12 @@ button,.k{min-height:44px;padding:0 16px;border:0;background:#111318;color:#fff;
 </style></head><body>
 <canvas id="c" aria-label="위아래로 저어 지휘하는 화면"></canvas>
 <div id="logo" class="t" aria-hidden="true"><i>B</i><i>Y</i><i>G</i><i>O</i></div>
-<div id="n" class="t"><span id="k">0</span><small id="tn">/52</small></div>
+<div id="n" class="t"><span id="k">0</span><small id="tn"></small></div>
 <div id="w" class="t" aria-live="polite">네가 지휘함</div>
 <div id="h" class="t">소리 준비 중</div>
 <div id="b"><button id="n2">새 곡</button><button id="m" aria-expanded="false">재료</button><button id="lb">배치</button><button id="a" aria-pressed="false">자동 지휘</button></div>
 <div id="q" class="t"></div><video id="v" playsinline muted></video><div id="g"><button id="sh" class="go" hidden>휴대폰 흔들기</button><button id="go" hidden>카메라</button></div>
-<section id="e" hidden aria-label="배치"><div class="r"><button id="e0" aria-label="한 명 빼기">−</button><span id="en"></span><button id="e1" aria-label="한 명 더하기">+</button></div><div class="r"><button data-l="0">해금 앞</button><button data-l="1">가야금 앞</button><button id="ex" class="go">다 됨</button></div></section>
+<section id="e" hidden aria-label="배치"><div class="r"><button id="e0" aria-label="한 명 빼기">−</button><span id="en"></span><button id="e1" aria-label="한 명 더하기">+</button></div><div class="r"><button data-l="0">처음 배치</button><button id="ex" class="go">다 됨</button></div></section>
 <section id="p" hidden aria-label="재료">
 <div class="r" id="cm"></div><div class="r" id="hd"></div><div class="r" id="sr"></div><div class="r" id="jd"></div><div class="r" id="jl"></div><div class="r" id="md"></div><div class="r" id="in"></div>
 <div class="r"><label id="fl" class="k">내 소리 넣기<input id="f" type="file" accept="audio/*,video/*"></label><button id="x" class="k go">닫기</button></div>
@@ -41,7 +41,7 @@ button,.k{min-height:44px;padding:0 16px;border:0;background:#111318;color:#fff;
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 let W,H,D; const fit=()=>{D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D};fit();addEventListener('resize',fit);
 // 악기: [이름, 들어오는 세기, 크기, 좌우]. 세기 0 여리게 ~ 1 세게
-const INS={dg:['대금',-1,.62,-.12],hg:['해금',.32,.5,.35],pr:['피리',.52,.46,.12],sh:['생황',.24,.26,0],gy:['가야금',.1,.6,-.5],gm:['거문고',-1,.7,-.3],yg:['양금',.45,.34,-.6],cb:['저음',.12,.6,.55],jg:['장구',.1,.62,-.05],buk:['북',.6,.8,.1],jing:['징',.7,.26,.25],kk:['꽹과리',.8,.13,-.2],aj:['아쟁',.3,.68,.45],sg:['소금',.42,.32,-.25],tp:['태평소',.74,1.1,0],vc:['첼로',.36,.42,.5],tm:['팀파니',.6,.55,-.2],cy:['심벌',.72,.5,.2],ds:['드럼',.08,.75,0],my:['내 소리',-1,.8,0]};
+const INS={dg:['대금',-1,.62,-.12],hg:['해금',.32,.5,.35],pr:['피리',.52,.46,.12],sh:['신디사이저',.24,.26,0],gy:['가야금',.1,.6,-.5],gm:['거문고',-1,.7,-.3],yg:['양금',.45,.34,-.6],cb:['콘트라베이스',.12,.6,.55],jg:['장구',.1,.62,-.05],buk:['북',.6,.8,.1],jing:['공',.7,.26,.25],kk:['꽹과리',.8,.13,-.2],aj:['소아쟁',.3,.68,.45],sg:['소금',.42,.32,-.25],tp:['태평소',.74,1.1,0],vc:['대아쟁',.36,.42,.5],tm:['팀파니',.6,.55,-.2],cy:['심벌',.72,.5,.2],ds:['드럼 리듬',.08,.75,0],dp:['대피리',.56,.36,0],my:['내 소리',-1,.8,0]};
 // 장단과 리듬. bt 한 마디의 박 길이(8분음표), bpm 박 빠르기, b 바탕으로 쓰는 관현악 대목, d 한 마디 드럼 [자리, 소리, 세기], k 짧은 곡의 저음 자리
 const hh=(n,m=42,v=.55)=>Array.from({length:n},(_,i)=>[i,m,i%2?v*.7:v]);
 const JD={gut:{ko:'자진모리',gen:'굿거리',bt:[3,3,3,3],bpm:68},sema:{ko:'세마치 3/4',gen:'세마치 9/8',bt:[3,3,3],bpm:68},four:{ko:'네 박',bt:[2,2,2,2],bpm:68},eot:{ko:'엇모리',g:1.4,bt:[3,2,3,2],bpm:100,j:[[0,48,1],[2,55,.6],[3,50,.85],[4,55,.5],[5,48,.9],[7,55,.6],[8,50,.85],[9,55,.5]]},mix:{ko:'3 3 2 2 2',bt:[3,3,2,2,2],bpm:90,j:[[0,48,1],[2,55,.5],[3,50,.85],[5,55,.5],[6,48,.9],[8,55,.7],[10,55,.7]]},nine:{ko:'2 2 2 3',g:1.25,bt:[2,2,2,3],bpm:100,j:[[0,48,1],[2,50,.8],[4,48,.9],[6,50,.8],[8,55,.6]]},
@@ -108,30 +108,35 @@ const audio=()=>{ if(!ready)return; if(ctx){ctx.resume();return making}
   const cn=ctx.createConvolver(),n=ctx.sampleRate*2,ir=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
   cn.buffer=ir;const wet=ctx.createGain();wet.gain.value=.25;master.connect(cp);master.connect(cn);cn.connect(wet);wet.connect(cp);const out=S.out=ctx.createGain();out.gain.value=.7;const lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.attack.value=.002;cp.connect(out);out.connect(lim);const end=ctx.createGain();end.gain.value=.82;const sc=ctx.createWaveShaper();sc.curve=Float32Array.from({length:2049},(_,i)=>{const x=(i-1024)/1024,a=Math.abs(x);return Math.sign(x)*(a<.7?a:.7+.25*Math.tanh((a-.7)/.25))});lim.connect(end);end.connect(sc);sc.connect(ctx.destination);
   S.an=ctx.createAnalyser();sc.connect(S.an);
-  return making=(async()=>{try{return await new OfflineAudioContext(1,1,32000).decodeAudioData(raw.slice(0))}catch(e){return ctx.decodeAudioData(raw)}})().then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.004)i++;off=i/b.sampleRate-.5;if(Math.abs(off)>.3)off=0;buf=b})};
-// 무대: 지휘대에서 본 자리. a 좌우 각도(왼쪽이 음수), r 지휘대에서의 거리, n 사람 수, k 맡은 악기, w 한 줄 사람 수
-const SEC={hg:{ko:'해금',k:['hg'],n:8},aj:{ko:'아쟁',k:['aj'],n:5},gy:{ko:'가야금',k:['gy'],n:8},gm:{ko:'거문고',k:['gm'],n:6},yg:{ko:'양금',k:['yg'],n:1},dg:{ko:'대금',k:['dg'],n:7},sg:{ko:'소금',k:['sg'],n:2},pr:{ko:'피리',k:['pr','tp'],n:6},sh:{ko:'생황',k:['sh'],n:1},vc:{ko:'첼로',k:['vc'],n:2},cb:{ko:'저음',k:['cb'],n:1},pc:{ko:'타악',k:['jg','buk','jing','kk','tm','cy','ds'],n:5,w:9}};
-const PCS=[['tm','cy'],['buk'],['jg'],['jing','kk'],['ds']];
-const LAYS=[{hg:[-46,.36],aj:[46,.36],gy:[-46,.63],gm:[46,.63],yg:[0,.5],sh:[0,.76],dg:[-43,.9],sg:[-15,.94],pr:[16,.9],vc:[46,.94],cb:[66,.94],pc:[0,1.2]},
-  {gy:[-46,.36],gm:[46,.36],hg:[-44,.63],aj:[46,.63],yg:[0,.5],sh:[0,.76],dg:[-43,.9],sg:[-15,.94],pr:[16,.9],vc:[46,.94],cb:[66,.94],pc:[0,1.2]}];
-const LAY={},N0={},secOf={};for(const k in SEC){N0[k]=SEC[k].n;SEC[k].k.forEach(i=>secOf[i]=k)}
+  return making=(async()=>{try{return await new OfflineAudioContext(1,1,32000).decodeAudioData(raw.slice(0))}catch(e){return ctx.decodeAudioData(raw)}})().then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.004)i++;off=i/b.sampleRate-.5;if(Math.abs(off)>.3)off=0;buf=b;synth().catch(()=>{})})};
+// 무대: 악단이 실제로 앉는 자리. x 좌우(-1~1), y 지휘대에서의 거리(0~1), n 사람 수, w 한 줄 사람 수, t 줄의 기울기
+const SEC={tm:{ko:'팀파니',n:1},mb:{ko:'모듬북',n:1},kk:{ko:'꽹과리',n:1},jg:{ko:'장구',n:1},cy:{ko:'심벌',n:1},dgo:{ko:'대고',n:1},gong:{ko:'공',n:1},
+  syn:{ko:'신디사이저',n:1},dg:{ko:'대금',n:10,w:5},pr:{ko:'피리',n:8,w:4},dp:{ko:'대피리',n:1},tp:{ko:'태평소',n:1},sg:{ko:'소금',n:1},hg:{ko:'해금',n:10,w:10},
+  sj:{ko:'소아쟁',n:1},dj:{ko:'대아쟁',n:1},cb:{ko:'콘트라베이스',n:2,w:2,t:66},gy:{ko:'가야금',n:10,w:5,t:20},yg:{ko:'양금',n:1},gm:{ko:'거문고',n:10,w:5,t:-20}};
+const LAY0={tm:[-.82,.93],mb:[-.5,.96],kk:[-.25,.98],jg:[-.03,.99],cy:[.21,.99],dgo:[.47,.98],gong:[.73,.96],syn:[-.87,.75],dg:[-.4,.74],pr:[.27,.74],dp:[.73,.79],tp:[.75,.64],sg:[-.84,.58],hg:[-.02,.53],sj:[-.16,.39],dj:[.16,.39],cb:[.87,.46],gy:[-.56,.24],yg:[0,.2],gm:[.5,.23]};
+// 음이 가는 자리와 내는 소리 [파트, 소리, 음]. 드럼 리듬은 대고, 모듬북, 장구, 심벌이 나눠 침
+const TO={aj:'sj',vc:'dj',sh:'syn',jing:'gong'},route=(k,m)=>{if(k==='ds')return m===36?['dgo','buk',36]:m===49?['cy','cy',63]:[38,37,45,48].includes(m)?['mb','buk',41]:m===50?['mb','buk',43]:['jg','jg',55];if(k==='buk')return[m===36?'dgo':'mb',k,m];return[TO[k]||k,k==='vc'?'aj':k==='dp'?'pr':k,m]};
+const LAY={},N0={};for(const k in SEC)N0[k]=SEC[k].n;
 const setLay=(l,n)=>{for(const k in SEC){LAY[k]=[...l[k]];if(n)SEC[k].n=n[k]}$('tn').textContent='/'+sum(Object.values(SEC).map(x=>x.n))};
-const keep=()=>{try{localStorage.setItem('bygo-lay',JSON.stringify([LAY,Object.fromEntries(Object.keys(SEC).map(k=>[k,SEC[k].n]))]))}catch(e){}};
-setLay(LAYS[0]);try{const x=JSON.parse(localStorage.getItem('bygo-lay'));if(x&&Object.keys(SEC).every(k=>x[0][k]&&x[1][k]>=0))setLay(x[0],x[1])}catch(e){}
+const keep=()=>{try{localStorage.setItem('bygo-lay2',JSON.stringify([LAY,Object.fromEntries(Object.keys(SEC).map(k=>[k,SEC[k].n]))]))}catch(e){}};
+setLay(LAY0);try{const x=JSON.parse(localStorage.getItem('bygo-lay2'));if(x&&Object.keys(SEC).every(k=>x[0][k]&&x[1][k]>=0))setLay(x[0],x[1])}catch(e){}
 // 큐: 짚은 파트 하나(s)나 바라보는 쪽(a)이 커지고 나머지는 조금 물러남
 const CUE=S.cue={s:null,a:null,t:0};const cueing=()=>CUE.s||CUE.a!=null;
-const near=k=>{const q=secOf[k];if(!q||!cueing())return 0;if(CUE.s)return q===CUE.s?1:0;return Math.exp(-(((LAY[q][0]-CUE.a)/30)**2))};
-const LIT=S.lit={},DBL={hg:[62,85],pr:[60,79],sh:[69,91],gy:[55,80],gm:[39,58],yg:[67,80],aj:[48,67],cb:[30,45],vc:[40,62],sg:[74,95],dg:[62,87]};
-const join=(e,t)=>{const k=CUE.s;if(!k||!e[5]||secOf[e[1]]===k)return;if(k==='pc'){if(!LIT.jg||LIT.jg[1]<t)play([0,'jg',48,1,.9],t);return}const own=LIT[k];if(own&&own[1]>t+.03&&!own[2])return;play([0,k,fold(e[2],...DBL[k]),e[3],.85],t);LIT[k][2]=1};
+const near=q=>{if(!SEC[q]||!cueing())return 0;if(CUE.s)return q===CUE.s?1:0;return Math.exp(-(((LAY[q][0]-CUE.a*.0125)/.42)**2))};
+const LIT=S.lit={},DBL={hg:['hg',62,85],pr:['pr',60,79],dp:['dp',48,66],tp:['tp',67,87],syn:['sh',69,91],gy:['gy',55,80],gm:['gm',39,58],yg:['yg',67,80],sj:['aj',48,67],dj:['vc',40,60],cb:['cb',30,45],sg:['sg',74,95],dg:['dg',62,87],tm:['tm',40,54],mb:['buk',41,41],dgo:['buk',36,36],kk:['kk',60,60],jg:['jg',48,48],cy:['cy',63,63],gong:['jing',72,72]};
+// 쉬고 있던 파트를 짚으면 지금 선율에 얹혀 들어옴
+const join=(e,t)=>{const k=CUE.s;if(!k||!e[5]||route(e[1],e[2])[0]===k)return;const own=LIT[k];if(own&&own[1]>t+.03&&!own[2])return;const [i,a,b]=DBL[k];play([0,i,a===b?a:fold(e[2],a,b),e[3],.85],t);if(LIT[k])LIT[k][2]=1};
 const PC=['jg','buk','jing','kk','ds'];
 // 음 하나 울리기: 가장 가까운 녹음을 골라 높이를 맞춤
-const play=(e,t)=>{const [,k,m,d,v0,lead]=e,I=INS[k],cu=near(k),q=secOf[k],nn=q?SEC[q].n:1,l=lead?1:Math.max(0,Math.min(1,(S.amp+cu*.4-I[1])/.14));if(!l||!nn)return;
-  const b=ctx.createBufferSource(),v=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null,sus='dg hg pr sh cb vc aj sg tp'.includes(k);let at=0,ln,rate=1;
-  if(k==='my'){b.buffer=mine;ln=Math.min(mine.duration,.9)}else{let z=SND[k][0];const hit=PC.includes(k);if(hit){const ly=v0*(.4+.8*S.amp)>.42?1:0,c=SND[k].filter(x=>x[0]===m&&x[3]===ly);z=c[Math.floor(Math.random()*c.length)]||z;if(k==='jg'&&m===52)t=Math.max(ctx.currentTime,t-.085)}else SND[k].forEach(x=>{if(Math.abs(x[0]-m)<Math.abs(z[0]-m))z=x});if(!hit&&k!=='cy')rate=Math.pow(2,(m-z[0])/12);b.buffer=buf;at=z[1]+off;ln=z[2]/rate}
+const SYN={};const synth=async()=>{for(const m of[67,74,81,88]){const R=44100,o=new OfflineAudioContext(1,R*5,R),f=o.createBiquadFilter(),v=o.createGain(),hz=440*2**((m-69)/12);f.type='lowpass';f.Q.value=.8;f.frequency.setValueAtTime(hz*2,0);f.frequency.linearRampToValueAtTime(hz*4.5,.5);f.frequency.linearRampToValueAtTime(hz*3,3);v.gain.value=.075;f.connect(v);v.connect(o.destination);for(const [c,h,w] of[[-7,1,'sawtooth'],[6,1,'sawtooth'],[0,.5,'triangle']]){const x=o.createOscillator();x.type=w;x.frequency.value=hz*h;x.detune.value=c;x.connect(f);x.start()}SYN[m]=await o.startRendering()}};
+const tone=(k,m)=>{if(k==='sh'&&SYN[88]){const z=[67,74,81,88].reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a),r=2**((m-z)/12);return[SYN[z],0,5/r,r]}let z=SND[k][0];SND[k].forEach(x=>{if(Math.abs(x[0]-m)<Math.abs(z[0]-m))z=x});const r=2**((m-z[0])/12);return[buf,z[1]+off,z[2]/r,r]};
+const play=(e,t)=>{const [,k,m0,d,v0,lead]=e,I=INS[k],[q0,sk,m]=route(k,m0),q=SEC[q0]?q0:null,cu=near(q),nn=q?SEC[q].n:1;if(k==='pr')play([0,'dp',m0-12,d,v0*.85],t);const l=lead?1:Math.max(0,Math.min(1,(S.amp+cu*.4-I[1])/.14));if(!l||!nn)return;
+  const b=ctx.createBufferSource(),v=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null,sus='dg hg pr dp sh cb vc aj sg tp'.split(' ').includes(k);let at=0,ln,rate=1;
+  if(k==='my'){b.buffer=mine;ln=Math.min(mine.duration,.9)}else{if(PC.includes(sk)){const ly=v0*(.4+.8*S.amp)>.42?1:0,c=SND[sk].filter(x=>x[0]===m&&x[3]===ly),z=c[Math.floor(Math.random()*c.length)]||SND[sk][0];if(sk==='jg'&&m===52)t=Math.max(ctx.currentTime,t-.085);b.buffer=buf;at=z[1]+off;ln=z[2]}else if(sk==='cy'){const z=SND.cy.reduce((a,b)=>Math.abs(b[0]-m)<Math.abs(a[0]-m)?b:a);b.buffer=buf;at=z[1]+off;ln=z[2]}else[b.buffer,at,ln,rate]=tone(sk,m)}
   b.playbackRate.value=rate;if(lead===2&&sus){const D=d/S.rate,q=b.playbackRate,c=x=>rate*Math.pow(2,x/12);if(D>.45){q.setValueAtTime(c(-.9),t);q.linearRampToValueAtTime(rate,t+.085)}if(D>.9)for(let i=0,z=t+.42;z<t+D-.1;i++,z+=.095)q.linearRampToValueAtTime(c((i%2?-.16:.2)*Math.min(1,(i+1)/4)),z)}
-  const dur=sus?Math.min(ln-.2,Math.max(.1,d/S.rate)):ln-.05,vol=I[2]*l*v0*(lead?1.25:M.src==='ari'?.62:M.src==='app'?.6*(JD[M.jd].g||1):.8)*(.4+.8*S.amp)*(cueing()?.72+.95*cu:1)*(q&&q!=='pc'?Math.sqrt(nn/N0[q]):1),at0=sus?.035:.002;
+  const dur=sus?Math.min(ln-.2,Math.max(.1,d/S.rate)):ln-.05,vol=I[2]*l*v0*(lead?1.25:M.src==='ari'?.62:M.src==='app'?.6*(JD[M.jd].g||1):.8)*(.4+.8*S.amp)*(cueing()?.72+.95*cu:1)*(q?Math.sqrt(nn/N0[q]):1),at0=sus?.035:.002;
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+at0);v.gain.setValueAtTime(vol,t+Math.max(at0,dur*.93));v.gain.linearRampToValueAtTime(0,t+dur+(sus?.14:.04));
-  b.connect(v);LIT[k]=[t,t+Math.max(dur,song.u*.9/S.rate)];if(p){p.pan.value=q?Math.max(-.75,Math.min(.75,Math.sin(LAY[q][0]/57.3)*.85)):I[3];v.connect(p);p.connect(master)}else v.connect(master);b.start(t,Math.max(0,at),(dur+.2)*rate)};
+  b.connect(v);if(q)LIT[q]=[t,t+Math.max(dur,song.u*.9/S.rate)];if(p){p.pan.value=q?Math.max(-.75,Math.min(.75,LAY[q][0]*.8)):I[3];v.connect(p);p.connect(master)}else v.connect(master);b.start(t,Math.max(0,at),(dur+.2)*rate)};
 // 맺음: 마지막 화음이 울리고 박수
 let clapBuf=null;const applause=t=>{if(!clapBuf){const R=ctx.sampleRate,n=R*4.2|0;clapBuf=ctx.createBuffer(2,n,R);const A=[0,1].map(i=>clapBuf.getChannelData(i));for(let k=0;k<420;k++){const at=Math.pow(Math.random(),.9)*3.5*R|0,pan=Math.random(),g=(.25+Math.random()*.75)*Math.min(1,at/R/.35)*Math.min(1,(3.9-at/R)/1.8),f=700+Math.random()*1500,w=2*Math.PI*f/R,rr=.93;let y1=0,y2=0;for(let i=0;i<R*.045&&at+i<n;i++){const x=(Math.random()*2-1)*Math.exp(-i/R/.007),y=x+2*rr*Math.cos(w)*y1-rr*rr*y2;y2=y1;y1=y;A[0][at+i]+=y*g*(1-pan)*.16;A[1][at+i]+=y*g*pan*.16}}}
   const b=ctx.createBufferSource(),v=ctx.createGain();b.buffer=clapBuf;v.gain.value=.55;b.connect(v);v.connect(S.out||master);b.start(t)};
@@ -140,8 +145,8 @@ const finish=()=>{const now=ctx.currentTime,sec=Math.round(now-S.t0);S.run=false
 // 늘이기: 울리던 음을 겹쳐 가며 붙들고 북을 굴림
 const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
 const LONG='dg hg pr sh cb vc aj sg tp'.split(' ');
-const swell=(k,m,t,len,g)=>{let z=SND[k][0];SND[k].forEach(x=>{if(Math.abs(x[0]-m)<Math.abs(z[0]-m))z=x});const r=Math.pow(2,(m-z[0])/12),b=ctx.createBufferSource(),v=ctx.createGain();b.buffer=buf;b.playbackRate.value=r;const L=Math.min(len,z[2]/r-.7);
-  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+L*.4);v.gain.setValueAtTime(g,t+L*.6);v.gain.linearRampToValueAtTime(0,t+L);b.connect(v);v.connect(S.hg);b.start(t,z[1]+off+.35,L*r);return L};
+const swell=(k,m,t,len,g)=>{const [bf,a0,l0,r]=tone(route(k,m)[1],m),b=ctx.createBufferSource(),v=ctx.createGain();b.buffer=bf;b.playbackRate.value=r;const L=Math.min(len,l0-.7);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+L*.4);v.gain.setValueAtTime(g,t+L*.6);v.gain.linearRampToValueAtTime(0,t+L);b.connect(v);v.connect(S.hg);b.start(t,Math.max(0,a0)+.35,L*r);return L};
 const grab=()=>{const now=ctx.currentTime,V={};for(const e of song.e){if(e[0]>S.pos)break;if(LONG.includes(e[1])&&e[0]+e[3]>S.pos-song.u*.3)V[e[1]]=[e[1],e[2],now]}
   // 울리는 음이 적으면 방금 선율을 여러 악기가 받음
   const c=song.e.filter(e=>e[0]<=S.pos&&(e.length>5||LONG.includes(e[1]))).pop();if(c)for(const [k,lo,hi] of[['dg',62,85],['hg',62,85],['aj',48,70],['cb',30,45],['sh',70,88]])if(!V[k]&&M.on.has(k))V[k]=[k,fold(c[2],lo,hi),now];
@@ -298,34 +303,35 @@ const HD=$('hd');[['오른손 박',1],['왼손 박',0]].forEach(([n,v])=>{const 
 
 // 무대
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,GL={};let shown=0,fl=0,DR=null,SEL=null,G={};
-const geo=()=>{const top=S.edit?96:Math.min(H*.3,H<700?170:230),av=H-(S.edit?150:96)-top,ry=av/1.36,rx=Math.min(W/2-10,ry*1.75);G={cx:W/2,cy:top+av,rx:rx/1.02,ry,sp:Math.min(rx*.128,ry*.088),fan:rx<ry*1.15}};
-const at=(a,r)=>G.fan?[G.cx+a/70*G.rx*(.66+.3*r),G.cy+G.ry*(.13-r*1.08+.05*(a/70)**2)]:[G.cx+Math.sin(a/57.3)*r*G.rx,G.cy-Math.cos(a/57.3)*r*G.ry];
-// 한 파트의 자리: 지휘대를 둥글게 감싸는 줄
-const seats=k=>{const q=SEC[k],[a,r]=LAY[k],w=q.w||4,R=[],rows=Math.ceil(q.n/w);for(let j=0,m=q.n;j<rows;j++){const c=Math.ceil(m/(rows-j)),rr=r+j*G.sp*1.42/((G.rx+G.ry)/2);m-=c;for(let i=0;i<c;i++){const th=a/57.3,sp=G.sp*(k==='pc'?1.75:1.12)/(G.fan?G.rx*(.66+.3*rr)*57.3/70:rr*Math.hypot(G.rx*Math.cos(th),G.ry*Math.sin(th)));R.push(at(a+(i-(c-1)/2)*sp*57.3,rr))}}return R};
+const geo=()=>{const top=S.edit?110:Math.min(H*.33,H<700?190:250),ry=H-(S.edit?140:104)-top,rx=Math.min(W/2-8,ry*1.5);G={cx:W/2,cy:top+ry,rx:rx/1.04,ry,sp:Math.min(rx*.121,ry*.083)}};
+const at=(x,y)=>[G.cx+x*G.rx,G.cy-y*G.ry];
+// 한 파트의 자리: 앞줄부터 뒤로
+const seats=k=>{const q=SEC[k],c=at(...LAY[k]),w=q.w||4,n=q.n,rows=Math.ceil(n/w),th=(q.t||0)/57.3,cx=Math.cos(th),sy=Math.sin(th),R=[];for(let j=0,m=n;j<rows;j++){const z=Math.ceil(m/(rows-j)),d=(j-(rows-1)/2)*G.sp*1.5;m-=z;for(let i=0;i<z;i++){const l=(i-(z-1)/2)*G.sp*(k==='cb'?1.75:1.1);R.push([c[0]+l*cx+d*sy,c[1]+l*sy-d*cx])}}return R};
 const hit=(x,y)=>{let b=null,d=G.sp*1.5;for(const k in SEC)for(const p of[...seats(k),at(...LAY[k])]){const e=Math.hypot(p[0]-x,p[1]-G.sp*.4-y);if(e<d){d=e;b=k}}return b};
-const on2=(k,now)=>S.run&&(S.ferm?S.ferm.v.some(v=>v[0]===k):LIT[k]&&now>=LIT[k][0]-.02&&now<LIT[k][1]+.08);
+const on2=(k,now)=>S.run&&(S.ferm?S.ferm.v.some(v=>route(v[0],v[1])[0]===k):LIT[k]&&now>=LIT[k][0]-.02&&now<LIT[k][1]+.08);
 // 악기 모양: 눕혀 타는 것, 옆으로 부는 것, 세워 켜는 것, 내려 부는 것, 치는 것
-const tool=(k,x,y,u)=>{g.beginPath();g.lineWidth=Math.max(1.6,u*.26);if('gy gm aj yg'.includes(k)){g.moveTo(x-u*1.05,y+u*.1);g.lineTo(x+u*1.05,y-u*.12)}else if(k==='dg'||k==='sg'){const l=k==='dg'?1.5:1;g.moveTo(x-u*.2,y-u*1.75);g.lineTo(x+u*l,y-u*1.5)}else if(k==='hg'||k==='vc'||k==='cb'){const h=k==='hg'?1.7:k==='vc'?2:2.7;g.moveTo(x+u*.45,y);g.lineTo(x+u*.45,y-u*h)}else if(k==='pr'||k==='sh'||k==='tp'){g.moveTo(x,y-u*1.6);g.lineTo(x,y-u*.5)}else{g.ellipse(x,y-u*.1,u*.95,u*.42,0,0,7)}g.stroke()};
+const tool=(k,x,y,u)=>{g.beginPath();g.lineWidth=Math.max(1.6,u*.26);if(['gy','gm','sj','dj','yg','syn'].includes(k)){g.moveTo(x-u*1.05,y+u*.1);g.lineTo(x+u*1.05,y-u*.12)}else if(k==='dg'||k==='sg'){const l=k==='dg'?1.5:1;g.moveTo(x-u*.2,y-u*1.75);g.lineTo(x+u*l,y-u*1.5)}else if(k==='hg'||k==='cb'){const h=k==='hg'?1.7:2.7;g.moveTo(x+u*.45,y);g.lineTo(x+u*.45,y-u*h)}else if(k==='pr'||k==='dp'||k==='tp'){g.moveTo(x,y-u*1.6);g.lineTo(x,y-u*.5)}else{g.ellipse(x,y-u*.1,u*.95,u*.42,0,0,7)}g.stroke()};
 const stage=()=>{const now=ctx?ctx.currentTime:0;
-  for(const r of[.26,.53,.8,1.09]){g.beginPath();if(G.fan)for(let a=-78;a<=78;a+=6)g.lineTo(...at(a,r));else g.ellipse(G.cx,G.cy,G.rx*r,G.ry*r,0,Math.PI,2*Math.PI);g.strokeStyle='#2C58BD';g.lineWidth=2;g.stroke()}
+  for(const y of[.45,.64,.88]){const c=at(0,y);g.beginPath();g.moveTo(G.cx-G.rx*1.04,c[1]+G.ry*.025);g.quadraticCurveTo(G.cx,c[1]-G.ry*.025,G.cx+G.rx*1.04,c[1]+G.ry*.025);g.strokeStyle='#2C58BD';g.lineWidth=2;g.stroke()}
   g.fillStyle='#163A8C';g.fillRect(G.cx-G.sp*1.3,G.cy-G.sp*.5,G.sp*2.6,G.sp*.8);
   let bob=0;if(song){const q=S.pos%song.bar;let i=song.bs.length-1;while(song.bs[i]>q)i--;bob=i+(q-song.bs[i])/song.bt[i]}
   let want=0;const TX=[],fs=Math.max(11,Math.min(20,G.sp*.62));g.textAlign='center';
   const order=Object.keys(SEC).sort((a,b)=>at(...LAY[a])[1]-at(...LAY[b])[1]);
-  for(const k of order){const q=SEC[k],P=seats(k),hi=S.edit?k===SEL:CUE.s?k===CUE.s:CUE.a!=null&&Math.exp(-(((LAY[k][0]-CUE.a)/30)**2))>.5;let any=false;
-    P.forEach((p,i)=>{const ks=k==='pc'?PCS.filter((_,j)=>j%P.length===i%5).flat():k==='pr'?(i===P.length-1?['pr','tp']:['pr']):q.k,hk=ks.filter(z=>on2(z,now)),act=hk.length>0;if(act){want++;any=true}
+  for(const k of order){const q=SEC[k],P=seats(k),hi=S.edit?k===SEL:CUE.s?k===CUE.s:CUE.a!=null&&near(k)>.5;let any=false;
+    P.forEach((p,i)=>{const act=on2(k,now);if(act){want++;any=true}
       const id=k+i,v=GL[id]=(GL[id]||0)+((act?1:0)-(GL[id]||0))*(act?.45:.14),u=G.sp*.42,b=calm?0:v*Math.abs(Math.sin((bob+(i%4)*.02)*Math.PI))*u*.3,x=p[0],y=p[1]-b;
       g.fillStyle=act?(hi?'#D7FF3E':'#fff'):S.edit?'#9DB4E8':hi?'#9DB4E8':'#4C74CC';g.beginPath();g.arc(x,y-u*2.05,u*.52,0,7);g.fill();g.beginPath();g.moveTo(x-u*.86,y);g.lineTo(x-u*.86,y-u*.7);g.arc(x,y-u*.7,u*.86,Math.PI,0);g.lineTo(x+u*.86,y);g.fill();
-      g.strokeStyle=act?'#111318':'#1C46A8';tool(hk.includes('tp')?'tp':ks[0],x,y-u*.05,u)});
-    const [a,r]=LAY[k],L=at(a,r),dx=G.cx-L[0],dy=G.cy-L[1],dl=G.fan?0:Math.hypot(dx,dy)||1,ins=dl?Math.abs(dx/dl)*G.sp*1.25:0;L[0]+=dl?dx/dl*ins:0;L[1]+=dl?Math.abs(dx/dl)*G.sp*.35:0;g.font='700 '+fs+'px Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';g.fillStyle=hi?'#D7FF3E':any||S.edit?'#fff':'#A9BEEC';TX.push([q.ko,L[0],L[1]+fs*1.12,g.fillStyle])}
+      g.strokeStyle=act?'#111318':'#1C46A8';tool(k,x,y-u*.05,u)});
+    const L=at(...LAY[k]),rw=Math.ceil(q.n/(q.w||4)),T=Math.abs(q.t||0)/57.3;if(k==='cb')L[1]+=G.sp*1.05;else L[1]+=(Math.max(1,rw)-1)/2*G.sp*1.5*Math.cos(T)+(T?G.sp*.3:0);if(q.t&&k!=='cb')L[0]-=Math.sin(q.t/57.3)*G.sp*.75;
+    const ko=W<600&&{syn:'신디',cb:'베이스'}[k]||q.ko,tw=ko.length*fs*.5;L[0]=Math.max(tw+3,Math.min(W-tw-3,L[0]));g.font='700 '+fs+'px Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';g.fillStyle=hi?'#D7FF3E':any||S.edit?'#fff':'#A9BEEC';TX.push([ko,L[0],L[1]+fs*1.12,g.fillStyle])}
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#1C46A8';for(const t of TX){g.fillStyle=t[3];g.strokeText(t[0],t[1],t[2]);g.fillText(t[0],t[1],t[2])}
   shown+=(want-shown)*.25;const n=S.edit?sum(Object.values(SEC).map(x=>x.n)):Math.round(shown);if($('k').textContent!=n)$('k').textContent=n};
 // 배치 고치기: 파트를 끌어 옮기고 사람 수를 맞춤
 const sel=k=>{SEL=k;$('tn').textContent='/'+sum(Object.values(SEC).map(x=>x.n));$('en').textContent=k?SEC[k].ko+' '+SEC[k].n+'명':'파트를 끌기'};
 const grabSec=e=>{const k=hit(e.clientX,e.clientY);if(!k)return;const p=at(...LAY[k]);DR=[k,p[0]-e.clientX,p[1]-e.clientY];sel(k);try{cv.setPointerCapture(e.pointerId)}catch(x){}};
-const dragSec=e=>{if(!DR)return;const x=(e.clientX+DR[1]-G.cx)/G.rx,y=(G.cy-e.clientY-DR[2])/G.ry;let a=Math.atan2(x,Math.max(.01,y))*57.3,r=Math.hypot(x,y);if(G.fan){r=LAY[DR[0]][1];for(let i=0;i<8;i++){a=x*70/(.66+.3*r);r=(.13+y+.05*(a/70)**2)/1.08}}LAY[DR[0]]=[Math.max(-82,Math.min(82,a)),Math.max(.3,Math.min(1.22,r))]};
+const dragSec=e=>{if(!DR)return;const x=(e.clientX+DR[1]-G.cx)/G.rx,y=(G.cy-e.clientY-DR[2])/G.ry;LAY[DR[0]]=[Math.max(-.95,Math.min(.95,x)),Math.max(.08,Math.min(1,y))]};
 const edit=v=>{if(v&&S.run){if(S.auto)auto(false);stop()}S.edit=v;$('e').hidden=!v;$('w').style.visibility=$('h').style.visibility=v?'hidden':'';document.body.classList.toggle('ed',v);sel(null);if(!v)keep();$('tn').textContent='/'+sum(Object.values(SEC).map(x=>x.n))};
-$('lb').onclick=()=>edit(true);$('ex').onclick=()=>edit(false);[['e0',-1],['e1',1]].forEach(([i,d])=>$(i).onclick=()=>{if(!SEL)return;SEC[SEL].n=Math.max(0,Math.min(16,SEC[SEL].n+d));sel(SEL);keep()});$('e').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{setLay(LAYS[b.dataset.l],N0);sel(null);keep()});
+$('lb').onclick=()=>edit(true);$('ex').onclick=()=>edit(false);[['e0',-1],['e1',1]].forEach(([i,d])=>$(i).onclick=()=>{if(!SEL)return;SEC[SEL].n=Math.max(0,Math.min(16,SEC[SEL].n+d));sel(SEL);keep()});$('e').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{setLay(LAY0,N0);sel(null);keep()});
 const draw=()=>{requestAnimationFrame(draw);g.setTransform(D,0,0,D,0,0);g.fillStyle='#1C46A8';g.fillRect(0,0,W,H);if(S.flash){fl=1;S.flash=0}fl*=.9;geo();
   CAM.draw();
   stage();
