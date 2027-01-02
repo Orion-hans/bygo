@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&display=swap">
 <style>
-/* 쪽빛 한 면, 큰 글자 하나, 계단의 사람 52명 */
+/* 쪽빛 한 면, 큰 글자 하나, 지휘대에서 본 무대 */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#1C46A8;color:#fff;color-scheme:dark;font:16px/1.45 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -19,17 +19,19 @@ button,.k{min-height:44px;padding:0 16px;border:0;background:#111318;color:#fff;
 #n2,.go,button[aria-pressed=true]{background:#D7FF3E;color:#111318}button:focus-visible,.k:focus-within{outline:3px solid #fff;outline-offset:2px}
 #p{position:fixed;left:0;right:0;bottom:0;max-height:100%;overflow-y:auto;z-index:2;background:#111318;padding:20px 20px 24px}#p[hidden]{display:none}.r{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;max-width:720px}.r:last-child{margin:0;justify-content:space-between}
 #p button,#p .k{background:#2A2E37}#p button[aria-pressed=true],#p .go{background:#D7FF3E}#p .k{display:inline-flex;align-items:center}#f{position:absolute;width:1px;height:1px;opacity:0}
+#e{position:fixed;left:0;right:0;bottom:0;z-index:2;background:#111318;padding:14px 20px 20px}#e[hidden]{display:none}#e .r{margin-bottom:10px;align-items:center}#e .r:last-child{margin:0}#e button{background:#2A2E37}#e .go{background:#D7FF3E}#en{min-width:112px;font-weight:700;text-align:center}
 #q{right:20px;top:58px;font-size:14px;font-weight:600;text-align:right}
-#v{position:fixed;right:20px;top:96px;width:min(30vw,220px);transform:scaleX(-1);border:3px solid #D7FF3E;opacity:0;pointer-events:none}#v.on{opacity:1}
-#g{position:fixed;left:20px;right:20px;top:clamp(190px,30vh,300px);display:flex;gap:8px;flex-wrap:wrap}#g button{min-height:60px;font-size:19px;padding:0 22px}#g [hidden]{display:none}#cm:empty{display:none}
+.ed #g,.ed #b,.ed #go{display:none}#v{position:fixed;right:20px;top:96px;width:min(30vw,220px);transform:scaleX(-1);border:3px solid #D7FF3E;opacity:0;pointer-events:none}#v.on{opacity:1}
+#g{position:fixed;left:20px;right:20px;top:clamp(172px,22vh,260px);display:flex;gap:8px;flex-wrap:wrap}#g button{min-height:60px;font-size:19px;padding:0 22px}#g [hidden]{display:none}#cm:empty{display:none}
 </style></head><body>
 <canvas id="c" aria-label="위아래로 저어 지휘하는 화면"></canvas>
 <div id="logo" class="t" aria-hidden="true"><i>B</i><i>Y</i><i>G</i><i>O</i></div>
-<div id="n" class="t"><span id="k">0</span><small>/52</small></div>
+<div id="n" class="t"><span id="k">0</span><small id="tn">/52</small></div>
 <div id="w" class="t" aria-live="polite">네가 지휘함</div>
 <div id="h" class="t">소리 준비 중</div>
-<div id="b"><button id="n2">새 곡</button><button id="m" aria-expanded="false">재료</button><button id="a" aria-pressed="false">자동 지휘</button></div>
+<div id="b"><button id="n2">새 곡</button><button id="m" aria-expanded="false">재료</button><button id="lb">배치</button><button id="a" aria-pressed="false">자동 지휘</button></div>
 <div id="q" class="t"></div><video id="v" playsinline muted></video><div id="g"><button id="sh" class="go" hidden>휴대폰 흔들기</button><button id="go" hidden>카메라</button></div>
+<section id="e" hidden aria-label="배치"><div class="r"><button id="e0" aria-label="한 명 빼기">−</button><span id="en"></span><button id="e1" aria-label="한 명 더하기">+</button></div><div class="r"><button data-l="0">해금 앞</button><button data-l="1">가야금 앞</button><button id="ex" class="go">다 됨</button></div></section>
 <section id="p" hidden aria-label="재료">
 <div class="r" id="cm"></div><div class="r" id="hd"></div><div class="r" id="sr"></div><div class="r" id="jd"></div><div class="r" id="jl"></div><div class="r" id="md"></div><div class="r" id="in"></div>
 <div class="r"><label id="fl" class="k">내 소리 넣기<input id="f" type="file" accept="audio/*,video/*"></label><button id="x" class="k go">닫기</button></div>
@@ -107,15 +109,29 @@ const audio=()=>{ if(!ready)return; if(ctx){ctx.resume();return making}
   cn.buffer=ir;const wet=ctx.createGain();wet.gain.value=.25;master.connect(cp);master.connect(cn);cn.connect(wet);wet.connect(cp);const out=S.out=ctx.createGain();out.gain.value=.7;const lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.attack.value=.002;cp.connect(out);out.connect(lim);const end=ctx.createGain();end.gain.value=.82;const sc=ctx.createWaveShaper();sc.curve=Float32Array.from({length:2049},(_,i)=>{const x=(i-1024)/1024,a=Math.abs(x);return Math.sign(x)*(a<.7?a:.7+.25*Math.tanh((a-.7)/.25))});lim.connect(end);end.connect(sc);sc.connect(ctx.destination);
   S.an=ctx.createAnalyser();sc.connect(S.an);
   return making=(async()=>{try{return await new OfflineAudioContext(1,1,32000).decodeAudioData(raw.slice(0))}catch(e){return ctx.decodeAudioData(raw)}})().then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.004)i++;off=i/b.sampleRate-.5;if(Math.abs(off)>.3)off=0;buf=b})};
+// 무대: 지휘대에서 본 자리. a 좌우 각도(왼쪽이 음수), r 지휘대에서의 거리, n 사람 수, k 맡은 악기, w 한 줄 사람 수
+const SEC={hg:{ko:'해금',k:['hg'],n:8},aj:{ko:'아쟁',k:['aj'],n:5},gy:{ko:'가야금',k:['gy'],n:8},gm:{ko:'거문고',k:['gm'],n:6},yg:{ko:'양금',k:['yg'],n:1},dg:{ko:'대금',k:['dg'],n:7},sg:{ko:'소금',k:['sg'],n:2},pr:{ko:'피리',k:['pr','tp'],n:6},sh:{ko:'생황',k:['sh'],n:1},vc:{ko:'첼로',k:['vc'],n:2},cb:{ko:'저음',k:['cb'],n:1},pc:{ko:'타악',k:['jg','buk','jing','kk','tm','cy','ds'],n:5,w:9}};
+const PCS=[['tm','cy'],['buk'],['jg'],['jing','kk'],['ds']];
+const LAYS=[{hg:[-46,.36],aj:[46,.36],gy:[-46,.63],gm:[46,.63],yg:[0,.5],sh:[0,.76],dg:[-43,.9],sg:[-15,.94],pr:[16,.9],vc:[46,.94],cb:[66,.94],pc:[0,1.2]},
+  {gy:[-46,.36],gm:[46,.36],hg:[-44,.63],aj:[46,.63],yg:[0,.5],sh:[0,.76],dg:[-43,.9],sg:[-15,.94],pr:[16,.9],vc:[46,.94],cb:[66,.94],pc:[0,1.2]}];
+const LAY={},N0={},secOf={};for(const k in SEC){N0[k]=SEC[k].n;SEC[k].k.forEach(i=>secOf[i]=k)}
+const setLay=(l,n)=>{for(const k in SEC){LAY[k]=[...l[k]];if(n)SEC[k].n=n[k]}$('tn').textContent='/'+sum(Object.values(SEC).map(x=>x.n))};
+const keep=()=>{try{localStorage.setItem('bygo-lay',JSON.stringify([LAY,Object.fromEntries(Object.keys(SEC).map(k=>[k,SEC[k].n]))]))}catch(e){}};
+setLay(LAYS[0]);try{const x=JSON.parse(localStorage.getItem('bygo-lay'));if(x&&Object.keys(SEC).every(k=>x[0][k]&&x[1][k]>=0))setLay(x[0],x[1])}catch(e){}
+// 큐: 짚은 파트 하나(s)나 바라보는 쪽(a)이 커지고 나머지는 조금 물러남
+const CUE=S.cue={s:null,a:null,t:0};const cueing=()=>CUE.s||CUE.a!=null;
+const near=k=>{const q=secOf[k];if(!q||!cueing())return 0;if(CUE.s)return q===CUE.s?1:0;return Math.exp(-(((LAY[q][0]-CUE.a)/30)**2))};
+const LIT=S.lit={},DBL={hg:[62,85],pr:[60,79],sh:[69,91],gy:[55,80],gm:[39,58],yg:[67,80],aj:[48,67],cb:[30,45],vc:[40,62],sg:[74,95],dg:[62,87]};
+const join=(e,t)=>{const k=CUE.s;if(!k||!e[5]||secOf[e[1]]===k)return;if(k==='pc'){if(!LIT.jg||LIT.jg[1]<t)play([0,'jg',48,1,.9],t);return}const own=LIT[k];if(own&&own[1]>t+.03&&!own[2])return;play([0,k,fold(e[2],...DBL[k]),e[3],.85],t);LIT[k][2]=1};
 const PC=['jg','buk','jing','kk','ds'];
 // 음 하나 울리기: 가장 가까운 녹음을 골라 높이를 맞춤
-const play=(e,t)=>{const [,k,m,d,v0,lead]=e,I=INS[k],l=lead?1:Math.max(0,Math.min(1,(S.amp-I[1])/.14));if(!l)return;
+const play=(e,t)=>{const [,k,m,d,v0,lead]=e,I=INS[k],cu=near(k),q=secOf[k],nn=q?SEC[q].n:1,l=lead?1:Math.max(0,Math.min(1,(S.amp+cu*.4-I[1])/.14));if(!l||!nn)return;
   const b=ctx.createBufferSource(),v=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null,sus='dg hg pr sh cb vc aj sg tp'.includes(k);let at=0,ln,rate=1;
   if(k==='my'){b.buffer=mine;ln=Math.min(mine.duration,.9)}else{let z=SND[k][0];const hit=PC.includes(k);if(hit){const ly=v0*(.4+.8*S.amp)>.42?1:0,c=SND[k].filter(x=>x[0]===m&&x[3]===ly);z=c[Math.floor(Math.random()*c.length)]||z;if(k==='jg'&&m===52)t=Math.max(ctx.currentTime,t-.085)}else SND[k].forEach(x=>{if(Math.abs(x[0]-m)<Math.abs(z[0]-m))z=x});if(!hit&&k!=='cy')rate=Math.pow(2,(m-z[0])/12);b.buffer=buf;at=z[1]+off;ln=z[2]/rate}
   b.playbackRate.value=rate;if(lead===2&&sus){const D=d/S.rate,q=b.playbackRate,c=x=>rate*Math.pow(2,x/12);if(D>.45){q.setValueAtTime(c(-.9),t);q.linearRampToValueAtTime(rate,t+.085)}if(D>.9)for(let i=0,z=t+.42;z<t+D-.1;i++,z+=.095)q.linearRampToValueAtTime(c((i%2?-.16:.2)*Math.min(1,(i+1)/4)),z)}
-  const dur=sus?Math.min(ln-.2,Math.max(.1,d/S.rate)):ln-.05,vol=I[2]*l*v0*(lead?1.25:M.src==='ari'?.62:M.src==='app'?.6*(JD[M.jd].g||1):.8)*(.4+.8*S.amp),at0=sus?.035:.002;
+  const dur=sus?Math.min(ln-.2,Math.max(.1,d/S.rate)):ln-.05,vol=I[2]*l*v0*(lead?1.25:M.src==='ari'?.62:M.src==='app'?.6*(JD[M.jd].g||1):.8)*(.4+.8*S.amp)*(cueing()?.72+.95*cu:1)*(q&&q!=='pc'?Math.sqrt(nn/N0[q]):1),at0=sus?.035:.002;
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+at0);v.gain.setValueAtTime(vol,t+Math.max(at0,dur*.93));v.gain.linearRampToValueAtTime(0,t+dur+(sus?.14:.04));
-  b.connect(v);if(p){p.pan.value=I[3];v.connect(p);p.connect(master)}else v.connect(master);b.start(t,Math.max(0,at),(dur+.2)*rate)};
+  b.connect(v);LIT[k]=[t,t+Math.max(dur,song.u*.9/S.rate)];if(p){p.pan.value=q?Math.max(-.75,Math.min(.75,Math.sin(LAY[q][0]/57.3)*.85)):I[3];v.connect(p);p.connect(master)}else v.connect(master);b.start(t,Math.max(0,at),(dur+.2)*rate)};
 // 맺음: 마지막 화음이 울리고 박수
 let clapBuf=null;const applause=t=>{if(!clapBuf){const R=ctx.sampleRate,n=R*4.2|0;clapBuf=ctx.createBuffer(2,n,R);const A=[0,1].map(i=>clapBuf.getChannelData(i));for(let k=0;k<420;k++){const at=Math.pow(Math.random(),.9)*3.5*R|0,pan=Math.random(),g=(.25+Math.random()*.75)*Math.min(1,at/R/.35)*Math.min(1,(3.9-at/R)/1.8),f=700+Math.random()*1500,w=2*Math.PI*f/R,rr=.93;let y1=0,y2=0;for(let i=0;i<R*.045&&at+i<n;i++){const x=(Math.random()*2-1)*Math.exp(-i/R/.007),y=x+2*rr*Math.cos(w)*y1-rr*rr*y2;y2=y1;y1=y;A[0][at+i]+=y*g*(1-pan)*.16;A[1][at+i]+=y*g*pan*.16}}}
   const b=ctx.createBufferSource(),v=ctx.createGain();b.buffer=clapBuf;v.gain.value=.55;b.connect(v);v.connect(S.out||master);b.start(t)};
@@ -146,7 +162,7 @@ const beat=(t,size)=>{ if(!buf||S.rest>ctx.currentTime)return; const d=t-lastT; 
       if(bk!==bi&&c(bi)>.11&&c(bk)<c(bi)*.55){let mv=song.bs[bk]-song.bs[bi];if(mv>B/2)mv-=B;if(mv<-B/2)mv+=B;S.pos=((S.pos+mv)%song.len+song.len)%song.len;S.i=song.e.findIndex(x=>x[0]>=S.pos);if(S.i<0)S.i=song.e.length;bi=bk;iv=sum(song.rd)/n}}}
     const pv=song.bt[(bi+n-1)%n],nx=song.bt[bi];iv=iv*.45+d*U()/pv*.55;er=Math.max(-.5,Math.min(.5,-er/nx));S.base=U()/Math.max(.4,Math.min(1.45,iv));S.rate=S.base*(1+(Math.abs(er)>.14?.75:.45)*er);S.er=er*nx/S.rate}};
 const stop=()=>{if(S.ferm)letgo();S.run=false;S.beats=0;master.gain.setTargetAtTime(0,ctx.currentTime,.3);$('w').textContent='기다리는 중';$('h').textContent=S.cnt>3?S.cnt+'박 저음. 다시 두 번 저으면 처음부터':'다시 두 번 저으면 처음부터';CAM.idle=performance.now()};
-setInterval(()=>{ if(!S.run)return; const now=ctx.currentTime;
+setInterval(()=>{ if(CUE.s&&clk()>CUE.t)CUE.s=null;if(!S.run)return; const now=ctx.currentTime;
   if(S.auto&&now-lastT>=60/song.bpm-.02){lastT=now;S.flash=1}
   if(!S.auto&&!S.ferm&&S.wantHold&&S.wantHold((now-lastT)/iv,iv))grab();
   if(S.ferm){const F=S.ferm;if(now-F.t>15||!S.keep()){stop();return}
@@ -157,7 +173,7 @@ setInterval(()=>{ if(!S.run)return; const now=ctx.currentTime;
   // 다음 박이 늦으면 앞서가지 않고 손을 기다림
   const wt=(now-lastT)/(iv*Math.max(...song.bt)/U());S.hold=S.auto||wt<1.4?1:Math.max(.35,1-(wt-1.4)*.9);const rt=S.rate*S.hold;
   while(S.clock<now+.12){const st=.02*rt;let a=S.pos,b=a+st;
-    while(S.i<song.e.length&&song.e[S.i][0]<b){const e=song.e[S.i];play(e,Math.max(now,S.clock+(e[0]-a)/rt));S.i++}
+    while(S.i<song.e.length&&song.e[S.i][0]<b){const e=song.e[S.i];const at=Math.max(now,S.clock+(e[0]-a)/rt);play(e,at);join(e,at);S.i++}
     S.pos=b;S.clock+=.02;if(song.fin&&S.pos>=song.fin){finish();return}if(S.pos>=song.len){S.pos-=song.len;S.i=0}}
   S.out.gain.setTargetAtTime(song.fin?1.4-.4*S.amp:.45+.75*S.amp,now,.1);const w=song.ly?(song.ly.filter(x=>x[0]<=S.pos+.3).pop()||[0,words()])[1]:S.amp>.8?'다 나옴':words();if($('w').textContent!==w)$('w').textContent=w;
   if(!S.auto&&!(S.tip>performance.now()))$('h').textContent=Math.round(S.rate*60/U())+' 빠르기, '+dyn();
@@ -165,12 +181,13 @@ setInterval(()=>{ if(!S.run)return; const now=ctx.currentTime;
 // 손가락
 let on=false,y0=0,top=0,bot=0,dir=0,moved=0,tb=0;const trail=[];
 const clk=()=>ctx?ctx.currentTime:0;
-cv.addEventListener('pointerdown',async e=>{if(S.free)return;on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}top=bot=y0=e.clientY;dir=0;moved=0;trail.length=0;if(S.auto)auto(false);audio()});
-cv.addEventListener('pointermove',e=>{if(!on)return;const y=e.clientY;moved=Math.max(moved,Math.abs(y-y0));trail.push([e.clientX,y,performance.now()]);
+let p1=null,p2=null,hot=null;const cueOn=(k,s)=>{CUE.s=k;CUE.a=null;CUE.t=s?clk()+s:9e9;S.tip=performance.now()+1400;$('h').textContent=SEC[k].ko+' 크게'};
+cv.addEventListener('pointerdown',async e=>{if(S.edit)return grabSec(e);const k0=hit(e.clientX,e.clientY);if(on&&e.pointerId!==p1){if(k0){p2=e.pointerId;cueOn(k0)}return}if(S.free||S.auto){if(k0&&S.run){cueOn(k0,3);if(S.free)return}else if(S.free)return}on=true;p1=e.pointerId;hot=S.auto;try{cv.setPointerCapture(e.pointerId)}catch(x){}top=bot=y0=e.clientY;dir=0;moved=0;trail.length=0;audio()});
+cv.addEventListener('pointermove',e=>{if(S.edit)return dragSec(e);if(e.pointerId===p2){const k=hit(e.clientX,e.clientY);if(k&&k!==CUE.s)cueOn(k);return}if(!on||e.pointerId!==p1)return;const y=e.clientY;if(hot){if(Math.abs(y-y0)<16)return;hot=false;auto(false);top=bot=y}moved=Math.max(moved,Math.abs(y-y0));trail.push([e.clientX,y,performance.now()]);
   if(dir>=0){if(y>=bot){bot=y;tb=clk();if(bot-top>10)dir=1}else if(dir===1&&bot-y>7){beat(tb,size(bot-top));dir=-1;top=y}else if(dir===0&&y<top)top=bot=y}
   else{if(y<top)top=y;else if(y-top>7){dir=1;bot=y;tb=clk()}}});
 const size=t=>Math.max(.05,Math.min(1,(t/Math.min(H,820)-.05)/.42));
-const up=()=>{if(!on)return;on=false;if(dir===1&&bot-top>14)beat(tb,size(bot-top));else if(moved<8)beat(clk(),0)};
+const up=e=>{if(S.edit){DR=null;return keep()}if(e.pointerId===p2){p2=null;CUE.s=null;return}if(!on||e.pointerId!==p1)return;on=false;if(hot){hot=false;return}if(dir===1&&bot-top>14)beat(tb,size(bot-top));else if(moved<8)beat(clk(),0)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const auto=async v=>{if(v){if(!ready)return;await audio();S.auto=true;S.amp=.6;S.run=false;lastT=ctx.currentTime-.88;beat(ctx.currentTime,0);lastT=ctx.currentTime;S.rate=U()*song.bpm/60;$('h').textContent=S.free?'자동 지휘를 한 번 더 누르면 넘겨받음':'화면을 저으면 바로 넘겨받음'}else{S.auto=false}$('a').setAttribute('aria-pressed',String(v))};
 $('a').onclick=()=>{if(S.auto){auto(false);stop()}else auto(true)};
@@ -231,16 +248,20 @@ const face=CAM.face=(L,O,dt,now)=>{const e=CAM.hand?15:16,b=CAM.hand?16:15,w=L[e
   CAM.ph=h;
   // 박 치는 손이 멈췄는지
   const sp=O?Math.hypot((L[b].x-O[b].x)*CAM.asp,L[b].y-O[b].y)/CAM.sw/dt:9;CAM.sp=(CAM.sp||0)+(sp-(CAM.sp||0))*(1-Math.exp(-dt/.06));CAM.still=CAM.sp<Math.max(.22,.3*ST.avg/Math.max(.4,iv))?(CAM.still||0)+dt:0};
+// 바라보는 쪽: 두 귀 사이에서 코가 치우친 만큼. 처음 선 자세를 가운데로 삼음
+const gaze=CAM.gaze=(L,dt)=>{const ew=Math.abs(L[7].x-L[8].x);if(ew*CAM.asp<CAM.sw*.12)return;const v=Math.max(-1,Math.min(1,(L[0].x-(L[7].x+L[8].x)/2)/ew));
+  if(CAM.g0==null){CAM.g0=CAM.gz=v}CAM.gz+=(v-CAM.gz)*(1-Math.exp(-dt/.18));const d=CAM.gz-CAM.g0;if(Math.abs(d)<.16)CAM.g0+=(CAM.gz-CAM.g0)*(1-Math.exp(-dt/6));
+  const was=CUE.a!=null,w=Math.abs(d)>(was?.17:.27);if(!CUE.s||CUE.t<9e8){if(w&&S.run){CUE.a=d>0?-46:46}else CUE.a=null}};
 S.wantHold=(w)=>CAM.on&&CAM.lh&&CAM.ly>-.6&&w>.6&&CAM.still>.26;
 S.keep=()=>CAM.P?CAM.ly>-.95:false;
 CAM.frame=(L,cap,asp)=>{const now=performance.now();
-  if(!L||L[11].visibility<.5||L[12].visibility<.5){if(now-CAM.seen>700&&CAM.P){CAM.P=null;CAM.seen=0;trail.length=0;armReset(0);if(!S.run){CAM.idle=now;$('h').textContent='카메라 앞에 서기'}}return}
+  if(!L||L[11].visibility<.5||L[12].visibility<.5){if(now-CAM.seen>700&&CAM.P){CAM.P=null;CAM.seen=0;CAM.g0=null;CUE.a=null;trail.length=0;armReset(0);if(!S.run){CAM.idle=now;$('h').textContent='카메라 앞에 서기'}}return}
   const sw=Math.hypot((L[11].x-L[12].x)*asp,L[11].y-L[12].y);if(sw<.03)return;CAM.sw=CAM.sw&&CAM.P?CAM.sw+(sw-CAM.sw)*.06:sw;
   if(!CAM.P&&!S.run){$('h').textContent=say2()[0]+'을 위아래로 크게 두 번 저으면 시작';CAM.ly=-2;armReset(L[15+CAM.hand].y/CAM.sw)}
   const O=CAM.P,dt=Math.max(.008,Math.min(.15,(cap-(CAM.cap||cap-33))/1000));CAM.cap=cap;CAM.P=L;CAM.seen=now;CAM.asp=asp;
   if(O)[15,16].forEach((i,h)=>{const ok=L[i].visibility>.4;CAM.en[h]+=((ok?Math.abs(L[i].y-O[i].y)/CAM.sw:0)-CAM.en[h])*.12});
   const o=1-CAM.hand;if(!S.run&&CAM.en[o]>.03&&CAM.en[o]>CAM.en[CAM.hand]*3)$('h').textContent='박은 '+say2()[0]+'으로 젓기';
-  if(ctx)face(L,O,dt,now);
+  gaze(L,dt);if(ctx)face(L,O,dt,now);
   const w=L[15+CAM.hand];if(w.visibility<.55)return;
   trail.push([(1-w.x)*W,w.y*H,now]);if(ctx&&!S.auto&&!on)arm(w.y/CAM.sw,ctx.currentTime-(now-cap)/1000)};
 CAM.draw=()=>{const L=CAM.P;if(!L)return;const X=i=>(1-L[i].x)*W,Y=i=>L[i].y*H,u=CAM.sw*H;g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#3763C9';g.lineWidth=u*.26;
@@ -275,21 +296,39 @@ setInterval(()=>{V.classList.toggle('on',CAM.on&&!S.run);if(CAM.on&&CAM.idle&&!S
 
 const HD=$('hd');[['오른손 박',1],['왼손 박',0]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{CAM.hand=v;CAM.lh=0;trail.length=0;if(CAM.P)armReset(CAM.P[15+v].y/CAM.sw);if(!S.run&&CAM.P)$('h').textContent=say2()[0]+'을 위아래로 크게 두 번 저으면 시작';[...HD.children].forEach(c=>c.setAttribute('aria-pressed',String(c===b)))};b.setAttribute('aria-pressed',String(v===1));HD.append(b)});
 
-// 계단의 52명
-const rows=[7,8,8,9,10,10],seat=[];rows.forEach((n,r)=>{for(let i=0;i<n;i++)seat.push({x:(i+.5)/n-.5,r,p:0})});
-[...seat].sort((a,b)=>Math.abs(a.x)*9+Math.abs(a.r-4)*1.1-(Math.abs(b.x)*9+Math.abs(b.r-4)*1.1)).forEach((s,i)=>s.o=i);
-let shown=0,fl=0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const draw=()=>{requestAnimationFrame(draw);g.setTransform(D,0,0,D,0,0);g.fillStyle='#1C46A8';g.fillRect(0,0,W,H);
-  const want=S.run?Math.round(8+44*Math.min(1,Math.max(0,(S.amp-.05)/.75))):0;shown+=(want-shown)*.12;const k=Math.round(shown);if($('k').textContent!=k)$('k').textContent=k;
-  if(S.flash){fl=1;S.flash=0}fl*=.9;
-  const bw=Math.min(W-24,H*.72,760),st=Math.min(bw*.125,(H-330)/6.4),y=H-118-st*6,cx=W/2;
-  CAM.draw();
-  for(let r=0;r<6;r++){const w=bw*(.66+r*.068);g.fillStyle='#163A8C';g.fillRect(cx-w/2,y+r*st,w,st+1);g.fillStyle='#6F92E3';g.fillRect(cx-w/2,y+r*st,w,2)}
+// 무대
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,GL={};let shown=0,fl=0,DR=null,SEL=null,G={};
+const geo=()=>{const top=S.edit?96:Math.min(H*.3,H<700?170:230),av=H-(S.edit?150:96)-top,ry=av/1.36,rx=Math.min(W/2-10,ry*1.75);G={cx:W/2,cy:top+av,rx:rx/1.02,ry,sp:Math.min(rx*.128,ry*.088),fan:rx<ry*1.15}};
+const at=(a,r)=>G.fan?[G.cx+a/70*G.rx*(.66+.3*r),G.cy+G.ry*(.13-r*1.08+.05*(a/70)**2)]:[G.cx+Math.sin(a/57.3)*r*G.rx,G.cy-Math.cos(a/57.3)*r*G.ry];
+// 한 파트의 자리: 지휘대를 둥글게 감싸는 줄
+const seats=k=>{const q=SEC[k],[a,r]=LAY[k],w=q.w||4,R=[],rows=Math.ceil(q.n/w);for(let j=0,m=q.n;j<rows;j++){const c=Math.ceil(m/(rows-j)),rr=r+j*G.sp*1.42/((G.rx+G.ry)/2);m-=c;for(let i=0;i<c;i++){const th=a/57.3,sp=G.sp*(k==='pc'?1.75:1.12)/(G.fan?G.rx*(.66+.3*rr)*57.3/70:rr*Math.hypot(G.rx*Math.cos(th),G.ry*Math.sin(th)));R.push(at(a+(i-(c-1)/2)*sp*57.3,rr))}}return R};
+const hit=(x,y)=>{let b=null,d=G.sp*1.5;for(const k in SEC)for(const p of[...seats(k),at(...LAY[k])]){const e=Math.hypot(p[0]-x,p[1]-G.sp*.4-y);if(e<d){d=e;b=k}}return b};
+const on2=(k,now)=>S.run&&(S.ferm?S.ferm.v.some(v=>v[0]===k):LIT[k]&&now>=LIT[k][0]-.02&&now<LIT[k][1]+.08);
+// 악기 모양: 눕혀 타는 것, 옆으로 부는 것, 세워 켜는 것, 내려 부는 것, 치는 것
+const tool=(k,x,y,u)=>{g.beginPath();g.lineWidth=Math.max(1.6,u*.26);if('gy gm aj yg'.includes(k)){g.moveTo(x-u*1.05,y+u*.1);g.lineTo(x+u*1.05,y-u*.12)}else if(k==='dg'||k==='sg'){const l=k==='dg'?1.5:1;g.moveTo(x-u*.2,y-u*1.75);g.lineTo(x+u*l,y-u*1.5)}else if(k==='hg'||k==='vc'||k==='cb'){const h=k==='hg'?1.7:k==='vc'?2:2.7;g.moveTo(x+u*.45,y);g.lineTo(x+u*.45,y-u*h)}else if(k==='pr'||k==='sh'||k==='tp'){g.moveTo(x,y-u*1.6);g.lineTo(x,y-u*.5)}else{g.ellipse(x,y-u*.1,u*.95,u*.42,0,0,7)}g.stroke()};
+const stage=()=>{const now=ctx?ctx.currentTime:0;
+  for(const r of[.26,.53,.8,1.09]){g.beginPath();if(G.fan)for(let a=-78;a<=78;a+=6)g.lineTo(...at(a,r));else g.ellipse(G.cx,G.cy,G.rx*r,G.ry*r,0,Math.PI,2*Math.PI);g.strokeStyle='#2C58BD';g.lineWidth=2;g.stroke()}
+  g.fillStyle='#163A8C';g.fillRect(G.cx-G.sp*1.3,G.cy-G.sp*.5,G.sp*2.6,G.sp*.8);
   let bob=0;if(song){const q=S.pos%song.bar;let i=song.bs.length-1;while(song.bs[i]>q)i--;bob=i+(q-song.bs[i])/song.bt[i]}
-  for(const s of seat){const w=bw*(.6+s.r*.068),x=cx+s.x*w,act=s.o<shown,u=st*.26;s.p+=((act?1:0)-s.p)*.2;
-    const b=calm?0:s.p*Math.abs(Math.sin((bob+(s.o%4)*.02)*Math.PI))*st*.12,by=y+(s.r+1)*st-b;
-    g.fillStyle=act?(s.o%4===0?'#D7FF3E':'#fff'):'#3F66BE';g.beginPath();g.arc(x,by-u*2.35,u*.55,0,7);g.fill();
-    g.beginPath();g.moveTo(x-u*.9,by);g.lineTo(x-u*.9,by-u*.8);g.arc(x,by-u*.8,u*.9,Math.PI,0);g.lineTo(x+u*.9,by);g.fill()}
+  let want=0;const TX=[],fs=Math.max(11,Math.min(20,G.sp*.62));g.textAlign='center';
+  const order=Object.keys(SEC).sort((a,b)=>at(...LAY[a])[1]-at(...LAY[b])[1]);
+  for(const k of order){const q=SEC[k],P=seats(k),hi=S.edit?k===SEL:CUE.s?k===CUE.s:CUE.a!=null&&Math.exp(-(((LAY[k][0]-CUE.a)/30)**2))>.5;let any=false;
+    P.forEach((p,i)=>{const ks=k==='pc'?PCS.filter((_,j)=>j%P.length===i%5).flat():k==='pr'?(i===P.length-1?['pr','tp']:['pr']):q.k,hk=ks.filter(z=>on2(z,now)),act=hk.length>0;if(act){want++;any=true}
+      const id=k+i,v=GL[id]=(GL[id]||0)+((act?1:0)-(GL[id]||0))*(act?.45:.14),u=G.sp*.42,b=calm?0:v*Math.abs(Math.sin((bob+(i%4)*.02)*Math.PI))*u*.3,x=p[0],y=p[1]-b;
+      g.fillStyle=act?(hi?'#D7FF3E':'#fff'):S.edit?'#9DB4E8':hi?'#9DB4E8':'#4C74CC';g.beginPath();g.arc(x,y-u*2.05,u*.52,0,7);g.fill();g.beginPath();g.moveTo(x-u*.86,y);g.lineTo(x-u*.86,y-u*.7);g.arc(x,y-u*.7,u*.86,Math.PI,0);g.lineTo(x+u*.86,y);g.fill();
+      g.strokeStyle=act?'#111318':'#1C46A8';tool(hk.includes('tp')?'tp':ks[0],x,y-u*.05,u)});
+    const [a,r]=LAY[k],L=at(a,r),dx=G.cx-L[0],dy=G.cy-L[1],dl=G.fan?0:Math.hypot(dx,dy)||1,ins=dl?Math.abs(dx/dl)*G.sp*1.25:0;L[0]+=dl?dx/dl*ins:0;L[1]+=dl?Math.abs(dx/dl)*G.sp*.35:0;g.font='700 '+fs+'px Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';g.fillStyle=hi?'#D7FF3E':any||S.edit?'#fff':'#A9BEEC';TX.push([q.ko,L[0],L[1]+fs*1.12,g.fillStyle])}
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#1C46A8';for(const t of TX){g.fillStyle=t[3];g.strokeText(t[0],t[1],t[2]);g.fillText(t[0],t[1],t[2])}
+  shown+=(want-shown)*.25;const n=S.edit?sum(Object.values(SEC).map(x=>x.n)):Math.round(shown);if($('k').textContent!=n)$('k').textContent=n};
+// 배치 고치기: 파트를 끌어 옮기고 사람 수를 맞춤
+const sel=k=>{SEL=k;$('tn').textContent='/'+sum(Object.values(SEC).map(x=>x.n));$('en').textContent=k?SEC[k].ko+' '+SEC[k].n+'명':'파트를 끌기'};
+const grabSec=e=>{const k=hit(e.clientX,e.clientY);if(!k)return;const p=at(...LAY[k]);DR=[k,p[0]-e.clientX,p[1]-e.clientY];sel(k);try{cv.setPointerCapture(e.pointerId)}catch(x){}};
+const dragSec=e=>{if(!DR)return;const x=(e.clientX+DR[1]-G.cx)/G.rx,y=(G.cy-e.clientY-DR[2])/G.ry;let a=Math.atan2(x,Math.max(.01,y))*57.3,r=Math.hypot(x,y);if(G.fan){r=LAY[DR[0]][1];for(let i=0;i<8;i++){a=x*70/(.66+.3*r);r=(.13+y+.05*(a/70)**2)/1.08}}LAY[DR[0]]=[Math.max(-82,Math.min(82,a)),Math.max(.3,Math.min(1.22,r))]};
+const edit=v=>{if(v&&S.run){if(S.auto)auto(false);stop()}S.edit=v;$('e').hidden=!v;$('w').style.visibility=$('h').style.visibility=v?'hidden':'';document.body.classList.toggle('ed',v);sel(null);if(!v)keep();$('tn').textContent='/'+sum(Object.values(SEC).map(x=>x.n))};
+$('lb').onclick=()=>edit(true);$('ex').onclick=()=>edit(false);[['e0',-1],['e1',1]].forEach(([i,d])=>$(i).onclick=()=>{if(!SEL)return;SEC[SEL].n=Math.max(0,Math.min(16,SEC[SEL].n+d));sel(SEL);keep()});$('e').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{setLay(LAYS[b.dataset.l],N0);sel(null);keep()});
+const draw=()=>{requestAnimationFrame(draw);g.setTransform(D,0,0,D,0,0);g.fillStyle='#1C46A8';g.fillRect(0,0,W,H);if(S.flash){fl=1;S.flash=0}fl*=.9;geo();
+  CAM.draw();
+  stage();
   const now=performance.now();while(trail.length&&now-trail[0][2]>450)trail.shift();
   g.lineCap='round';g.strokeStyle='#D7FF3E';for(let i=1;i<trail.length;i++){g.lineWidth=(2+10*i/trail.length)*(CAM.on?1.6:1);g.beginPath();g.moveTo(trail[i-1][0],trail[i-1][1]);g.lineTo(trail[i][0],trail[i][1]);g.stroke()}
   CAM.hands();
